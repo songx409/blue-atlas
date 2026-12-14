@@ -1,0 +1,36 @@
+.game-card{cursor:pointer}
+.game-card:focus-visible{outline:2px solid rgba(125,162,255,.6);outline-offset:4px}
+.gamepad-art{position:absolute;left:50%;top:50%;width:240px;height:150px;transform:translate(-50%,-50%);filter:drop-shadow(0 0 18px rgba(47,107,255,.35));transition:transform .5s var(--ease)}
+.game-card:hover .gamepad-art{transform:translate(-50%,-50%) scale(1.05)}
+
+.arcade-stage{display:flex;flex-direction:column;min-height:0;padding:14px;background:linear-gradient(145deg,#050a14,#071426);border:1px solid rgba(111,159,255,.16)}
+.arcade-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:38px;color:#8fa8d4;font:11px/1.2 monospace;letter-spacing:1px}
+.arcade-tabs{display:flex;gap:6px}.arcade-tabs button{padding:7px 11px;border:1px solid rgba(123,166,255,.25);border-radius:8px;color:#9eb7e6;font-size:11px;background:rgba(39,72,137,.18)}.arcade-tabs button.active,.arcade-tabs button:hover{color:#fff;background:rgba(74,126,239,.34);border-color:rgba(145,188,255,.7)}
+#arcadeCanvas{display:block;width:100%;height:auto;max-height:calc(70vh - 92px);min-height:260px;flex:1;object-fit:contain;border:1px solid rgba(94,142,232,.18);border-radius:10px;background:#07101f;image-rendering:pixelated}
+.arcade-hint{min-height:28px;padding-top:9px;color:#b8c9e7;font-size:12px}
+@media(max-width:560px){.arcade-stage{padding:10px}.arcade-toolbar{align-items:flex-start;flex-direction:column;gap:8px}.arcade-tabs{width:100%}.arcade-tabs button{flex:1}#arcadeCanvas{min-height:220px;max-height:none}}
+
+#arcadeStage { height: auto; gap: 8px; }
+#arcadeCanvas { flex: none; min-height: 0; max-height: min(48dvh, 460px); aspect-ratio: 16 / 9; }
+#arcadeCanvas:focus-visible { outline: 2px solid #a3e6dd; outline-offset: -3px; }
+.arcade-toolbar { flex-flow: row wrap; align-items: center; gap: 8px; }
+.arcade-tabs { flex: 1; width: auto; }
+.arcade-tabs button { white-space: nowrap; }
+.arcade-play, .arcade-directions button {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 10px;
+  border: 1px solid rgba(145,188,255,.55);
+  border-radius: 8px;
+  background: #172f56;
+  color: #e3eeff;
+}
+.arcade-play:hover, .arcade-directions button:active { background: #295080; }
+.arcade-directions { display: none; justify-content: center; gap: 6px; }
+.arcade-directions button { touch-action: none; }
+#arcadeStage[data-game="breakout"] :is([data-direction="ArrowUp"], [data-direction="ArrowDown"]) { display: none; }
+.arcade-hint { min-height: 0; padding: 0; }
+@media (any-pointer: coarse) {
+  .arcade-directions { display: flex; }
+  .arcade-tabs button { min-height: 44px; }
+}

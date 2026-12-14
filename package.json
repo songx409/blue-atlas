@@ -1,0 +1,16 @@
+{
+  "name": "blue-atlas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "wrangler pages dev dist --port 5321",
+    "preview": "node server.mjs",
+    "test": "node --test tests/music-source.test.mjs tests/music-api.test.mjs",
+    "deploy": "wrangler pages deploy dist"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "wrangler": "4.162.0"
+  }
+}

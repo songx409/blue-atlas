@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.wrangler/
+.vercel/
+.workbuddy/
+.dev.vars
+.env
+output/
+.playwright-cli/
+*.log
+*-check.png
+check-top.png
+final-check.png
+hero-check.png
+overflow-clip-check.png
+ring-*.png
+star-edge-check.png

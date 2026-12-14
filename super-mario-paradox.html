@@ -1,0 +1,4640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SUPER MARIO // PARADOX — 超级马里奥：因果折叠</title>
+<style>
+  :root {
+    --bg-outer: #0b132b;
+    --bg-glow: rgba(76, 169, 255, 0.22);
+    --frame-border: rgba(255, 255, 255, 0.16);
+    --accent-solar: #ffbe3b;
+    --accent-red: #ff4757;
+    --accent-inverse: #22f3ff;
+    --accent-violet: #a855f7;
+    --panel-bg: rgba(11, 17, 34, 0.82);
+    --text-main: #f4f7ff;
+    --text-dim: #9bb0d3;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 25%, #162a52 0%, #090e1d 60%, #04060d 100%);
+    color: var(--text-main);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    transition: background 0.35s ease;
+  }
+
+  body.inverse-theme {
+    background: radial-gradient(circle at 50% 25%, #23124a 0%, #09071a 60%, #04030c 100%);
+  }
+
+  body.paradox-theme {
+    background: radial-gradient(circle at 50% 25%, #3b1348 0%, #100b29 55%, #050512 100%);
+  }
+
+  .app-shell {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    gap: 10px;
+    position: relative;
+  }
+
+  .stage-wrap {
+    position: relative;
+    width: min(100%, calc((100vh - 28px) * 960 / 560));
+    max-width: 1180px;
+    aspect-ratio: 960 / 560;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #070d1e;
+    border: 2px solid var(--frame-border);
+    box-shadow:
+      0 26px 80px rgba(0, 0, 0, 0.65),
+      0 0 0 1px rgba(255, 255, 255, 0.06) inset,
+      0 0 42px var(--bg-glow);
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
+  }
+
+  body.inverse-theme .stage-wrap {
+    border-color: rgba(34, 243, 255, 0.45);
+    box-shadow:
+      0 26px 80px rgba(0, 0, 0, 0.72),
+      0 0 54px rgba(34, 243, 255, 0.28),
+      0 0 22px rgba(168, 85, 247, 0.25) inset;
+  }
+
+  body.paradox-theme .stage-wrap {
+    border-color: rgba(255, 190, 59, 0.7);
+    box-shadow:
+      0 26px 90px rgba(0, 0, 0, 0.75),
+      0 0 65px rgba(255, 110, 199, 0.42);
+  }
+
+  #gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: crisp-edges;
+    cursor: crosshair;
+  }
+
+  /* ==================== HUD ==================== */
+  .hud-bar {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--panel-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: #f4f7ff;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+  }
+
+  .hud-pill small {
+    font-weight: 600;
+    color: var(--text-dim);
+    font-size: 11px;
+  }
+
+  .world-pill {
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+    border-color: rgba(255, 190, 59, 0.55);
+    background: linear-gradient(135deg, rgba(45, 32, 10, 0.88), rgba(20, 26, 48, 0.88));
+  }
+
+  .world-pill:hover { transform: translateY(-1px) scale(1.02); }
+  .world-pill.is-inverse {
+    border-color: rgba(34, 243, 255, 0.72);
+    background: linear-gradient(135deg, rgba(16, 40, 64, 0.9), rgba(45, 16, 78, 0.9));
+    color: #9bfbff;
+    box-shadow: 0 0 18px rgba(34, 243, 255, 0.3);
+  }
+
+  .world-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ffcf40;
+    box-shadow: 0 0 10px #ffcf40;
+  }
+
+  .world-pill.is-inverse .world-dot {
+    background: #22f3ff;
+    box-shadow: 0 0 12px #22f3ff;
+  }
+
+  .echo-pill {
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    border-color: rgba(114, 229, 255, 0.35);
+  }
+
+  .echo-pill.recording {
+    border-color: #ff5e7e;
+    color: #ffd3dd;
+    box-shadow: 0 0 18px rgba(255, 94, 126, 0.45);
+  }
+
+  .echo-pill.playing {
+    border-color: #22f3ff;
+    color: #a9fbff;
+    box-shadow: 0 0 16px rgba(34, 243, 255, 0.38);
+  }
+
+  .echo-bar-wrap {
+    width: 54px;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+
+  .echo-bar-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #22f3ff, #a855f7);
+    transition: width 0.06s linear;
+  }
+
+  .echo-pill.recording .echo-bar-fill {
+    background: linear-gradient(90deg, #ff4757, #ffbe3b);
+  }
+
+  .hearts-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 13px;
+  }
+
+  .heart { color: #ff4f70; text-shadow: 0 0 8px rgba(255, 79, 112, 0.55); }
+  .heart.lost { color: rgba(255, 255, 255, 0.2); text-shadow: none; }
+
+  .hud-btn {
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: var(--panel-bg);
+    color: #eaf2ff;
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .hud-btn:hover {
+    background: rgba(54, 96, 180, 0.55);
+    border-color: rgba(145, 200, 255, 0.65);
+    transform: translateY(-1px);
+  }
+
+  .hud-btn.active {
+    background: linear-gradient(135deg, #22c55e, #0ea5e9);
+    border-color: #a7f3d0;
+    color: #031510;
+  }
+
+  /* ==================== OVERLAYS ==================== */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 25;
+    background: radial-gradient(circle at 50% 45%, rgba(8, 13, 30, 0.68), rgba(4, 7, 18, 0.88));
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: opacity 0.28s ease, visibility 0.28s ease;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .title-card {
+    width: min(760px, 95%);
+    background: linear-gradient(160deg, rgba(13, 21, 44, 0.92), rgba(18, 11, 40, 0.92));
+    border: 1px solid rgba(130, 185, 255, 0.28);
+    border-radius: 22px;
+    padding: 24px 28px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(34, 243, 255, 0.12);
+    text-align: center;
+  }
+
+  .title-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(34, 243, 255, 0.12);
+    border: 1px solid rgba(34, 243, 255, 0.4);
+    color: #7df9ff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .game-title {
+    font-size: clamp(26px, 4.1vw, 44px);
+    font-weight: 900;
+    letter-spacing: 1px;
+    line-height: 1.1;
+    background: linear-gradient(90deg, #ff5964 0%, #ffcf40 38%, #22f3ff 72%, #c084fc 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45));
+  }
+
+  .game-subtitle {
+    margin-top: 6px;
+    color: #bfd4f8;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 16px 0;
+    text-align: left;
+  }
+
+  .feature-box {
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 13px;
+    padding: 11px 12px;
+  }
+
+  .feature-box h4 {
+    font-size: 12.5px;
+    font-weight: 800;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .feature-box.f-flip h4 { color: #ffcf40; }
+  .feature-box.f-echo h4 { color: #38f3ff; }
+  .feature-box.f-wonder h4 { color: #e879f9; }
+
+  .feature-box p {
+    font-size: 11.5px;
+    line-height: 1.48;
+    color: #a8bddf;
+  }
+
+  .kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 800;
+  }
+
+  .stage-select-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .stage-chip {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    padding: 9px 8px;
+    color: #dbe8ff;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    text-align: left;
+  }
+
+  .stage-chip:hover {
+    background: rgba(64, 128, 255, 0.2);
+    border-color: rgba(125, 211, 252, 0.65);
+    transform: translateY(-2px);
+  }
+
+  .stage-chip.selected {
+    background: linear-gradient(135deg, rgba(255, 190, 59, 0.22), rgba(34, 243, 255, 0.22));
+    border-color: #5eead4;
+    box-shadow: 0 0 18px rgba(34, 243, 255, 0.24);
+  }
+
+  .stage-chip strong {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 2px;
+  }
+
+  .stage-chip span {
+    display: block;
+    font-size: 10.5px;
+    color: #93accf;
+  }
+
+  .cta-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    border: none;
+    border-radius: 14px;
+    padding: 12px 30px;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.6px;
+    color: #090e1c;
+    background: linear-gradient(90deg, #ffcf40, #ff8f3f, #22f3ff);
+    background-size: 200% 100%;
+    cursor: pointer;
+    box-shadow: 0 10px 28px rgba(34, 243, 255, 0.3);
+    transition: transform 0.15s ease, background-position 0.4s ease, box-shadow 0.2s ease;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px) scale(1.02);
+    background-position: 100% 0;
+    box-shadow: 0 14px 34px rgba(255, 190, 59, 0.4);
+  }
+
+  .btn-secondary {
+    border: 1px solid rgba(155, 196, 255, 0.35);
+    border-radius: 14px;
+    padding: 11px 20px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #dbeaff;
+    background: rgba(255, 255, 255, 0.06);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-secondary:hover {
+    background: rgba(116, 173, 255, 0.2);
+    border-color: rgba(155, 215, 255, 0.75);
+  }
+
+  /* ==================== CLEAR / VICTORY / HELP ==================== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 18px 0;
+  }
+
+  .stat-card {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 12px 8px;
+  }
+
+  .stat-card .val {
+    font-size: 22px;
+    font-weight: 900;
+    color: #fff;
+  }
+
+  .stat-card .lbl {
+    font-size: 11px;
+    color: #9bb3d8;
+    margin-top: 3px;
+  }
+
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    font-size: 30px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #ffcf40, #ff5e7e);
+    color: #160916;
+    box-shadow: 0 0 32px rgba(255, 190, 59, 0.55);
+    margin: 6px auto 10px;
+  }
+
+  .help-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 14px;
+    text-align: left;
+    margin: 14px 0 18px;
+    font-size: 12.5px;
+    color: #c8dafb;
+  }
+
+  .help-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* ==================== ARCHITECT STUDIO BAR ==================== */
+  .architect-bar {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    z-index: 20;
+    background: rgba(8, 13, 28, 0.92);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(34, 243, 255, 0.42);
+    border-radius: 15px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+  }
+
+  .architect-bar.hidden { display: none; }
+
+  .arch-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: #9de8ff;
+  }
+
+  .arch-tools {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .tile-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e2eeff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .tile-btn:hover { background: rgba(255, 255, 255, 0.14); }
+  .tile-btn.active {
+    border-color: #22f3ff;
+    background: rgba(34, 243, 255, 0.24);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(34, 243, 255, 0.35);
+  }
+
+  .swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    display: inline-block;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+  }
+
+  /* ==================== TOAST BANNER ==================== */
+  .banner-toast {
+    position: absolute;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-12px);
+    z-index: 18;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(11, 16, 36, 0.9);
+    border: 1px solid rgba(255, 207, 64, 0.6);
+    color: #fff6d6;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    white-space: nowrap;
+  }
+
+  .banner-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ==================== TOUCH CONTROLS ==================== */
+  .touch-controls {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    display: none;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 16;
+  }
+
+  .touch-controls.visible { display: flex; }
+
+  .touch-pad {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .tbtn {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    background: rgba(10, 18, 38, 0.65);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+  }
+
+  .tbtn.t-flip { border-color: rgba(255, 207, 64, 0.75); color: #ffe07d; }
+  .tbtn.t-echo { border-color: rgba(34, 243, 255, 0.75); color: #8afbff; }
+  .tbtn.t-jump { width: 64px; background: rgba(255, 71, 87, 0.42); border-color: rgba(255, 120, 132, 0.85); }
+
+  @media (max-width: 760px) {
+    .feature-grid { grid-template-columns: 1fr; }
+    .stage-select-row { grid-template-columns: repeat(2, 1fr); }
+    .hud-pill { padding: 4px 8px; font-size: 11px; }
+    .help-list { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="gameCanvas" width="960" height="560"></canvas>
+
+    <!-- HUD BAR -->
+    <div class="hud-bar" id="hudBar">
+      <div class="hud-group">
+        <div class="hud-pill" id="stagePill">1-1 · 晴逆初遇</div>
+        <button class="hud-pill world-pill" id="worldPill" title="按 Shift / K 折叠双界">
+          <span class="world-dot"></span>
+          <span id="worldText">☀ 晴界 SOLAR</span>
+          <small>[SHIFT]</small>
+        </button>
+        <button class="hud-pill echo-pill" id="echoPill" title="按 E / J 录制与释放时光残影">
+          <span id="echoText">⏱ 残影就绪</span>
+          <div class="echo-bar-wrap"><div class="echo-bar-fill" id="echoBar"></div></div>
+          <small>[E]</small>
+        </button>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hearts-wrap" id="heartsWrap"></span>
+        </div>
+        <div class="hud-pill" id="coinPill">🪙 00</div>
+        <div class="hud-pill" id="scorePill">SCORE 00000</div>
+        <button class="hud-btn" id="archBtn" title="实时造物工坊 [TAB]">🛠 工坊</button>
+        <button class="hud-btn" id="muteBtn" title="开关音乐音效 [M]">🔊</button>
+        <button class="hud-btn" id="resetBtn" title="重开本关 [R]">↻</button>
+        <button class="hud-btn" id="helpBtn" title="操作说明 [H]">?</button>
+      </div>
+    </div>
+
+    <!-- DYNAMIC TOAST -->
+    <div class="banner-toast" id="bannerToast"></div>
+
+    <!-- ARCHITECT STUDIO DOCK -->
+    <div class="architect-bar hidden" id="architectBar">
+      <div class="arch-top">
+        <div>
+          <strong>🛠 实时造物工坊 (ARCHITECT STUDIO)</strong> · 左键绘制 · 右键擦除 · 方向键/A/D 滚动画布
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="hud-btn" id="archPanLeft">◀ 左移</button>
+          <button class="hud-btn" id="archPanRight">右移 ▶</button>
+          <button class="hud-btn" id="archClear">清空画布</button>
+          <button class="hud-btn" id="archShare">导出/导入码</button>
+          <button class="hud-btn active" id="archPlayBtn">▶ 立即试玩 [TAB]</button>
+        </div>
+      </div>
+      <div class="arch-tools" id="archPalette"></div>
+    </div>
+
+    <!-- TITLE OVERLAY -->
+    <div class="overlay" id="titleOverlay">
+      <div class="title-card">
+        <div class="title-badge">★ QUANTUM PLATFORMER ENGINE · 100% PROCEDURAL HTML5</div>
+        <h1 class="game-title">SUPER MARIO // PARADOX</h1>
+        <p class="game-subtitle">超级马里奥：因果折叠 —— 物理重写 × 双界相变 × 时光残影协奏</p>
+
+        <div class="feature-grid">
+          <div class="feature-box f-flip">
+            <h4>☀◈ 双界因果折叠 <span class="kbd">SHIFT</span></h4>
+            <p>瞬切<strong>晴界 / 逆界</strong>：未拾取的<strong>金币凝固成黄金桥梁</strong>，板栗仔变为<strong>高弹果冻垫</strong>，水管升起<strong>反重力光柱</strong>，飞驰龟壳<strong>定格空中</strong>做踏板！</p>
+          </div>
+          <div class="feature-box f-echo">
+            <h4>⏱ 时光残影协奏 <span class="kbd">E</span></h4>
+            <p>按一次录制最多 5 秒轨迹，再按瞬回锚点并放出<strong>循环分身</strong>：<strong>踩自己头二段超高跳</strong>，或让分身替你踩住激光开关！</p>
+          </div>
+          <div class="feature-box f-wonder">
+            <h4>✦ 奇观异变 & 造物工坊 <span class="kbd">TAB</span></h4>
+            <p>收集<strong>奇观棱镜</strong>触发世界法则异变；终章激战<strong>量子酷霸王 ∞</strong>；随时开启<strong>造物工坊</strong>画关即玩并导出分享码！</p>
+          </div>
+        </div>
+
+        <div class="stage-select-row" id="stageSelectRow">
+          <button class="stage-chip selected" data-stage="0">
+            <strong>1-1 晴逆初遇</strong>
+            <span>金币造桥 · 弹跳怪 · 光柱</span>
+          </button>
+          <button class="stage-chip" data-stage="1">
+            <strong>1-2 时光回廊</strong>
+            <span>踩影登天 · 开关门 · 空中定龟</span>
+          </button>
+          <button class="stage-chip" data-stage="2">
+            <strong>1-3 因果穹顶</strong>
+            <span>终极 Boss · 量子酷霸王 ∞</span>
+          </button>
+          <button class="stage-chip" data-stage="sandbox">
+            <strong>🛠 造物工坊</strong>
+            <span>自创悖论关卡 · 一键试玩</span>
+          </button>
+        </div>
+
+        <div class="cta-row">
+          <button class="btn-primary" id="startBtn">▶ 开始冒险 (ENTER)</button>
+          <button class="btn-secondary" id="openHelpBtn">操作与机制速览</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HELP / PAUSE OVERLAY -->
+    <div class="overlay hidden" id="helpOverlay">
+      <div class="title-card" style="max-width:620px;">
+        <div class="title-badge">CONTROLS & PARADOX RULES</div>
+        <h2 style="font-size:24px;margin-bottom:4px;">操作与因果法则</h2>
+        <p style="font-size:12.5px;color:#9bb3d8;">掌握双界与残影组合，所有看似不可能的跳跃都有不止一种解法</p>
+        <div class="help-list">
+          <div class="help-row"><span>左右移动</span><span><span class="kbd">A</span> <span class="kbd">D</span> / <span class="kbd">←</span> <span class="kbd">→</span></span></div>
+          <div class="help-row"><span>跳跃（长按更高）</span><span><span class="kbd">W</span> / <span class="kbd">↑</span> / <span class="kbd">Space</span></span></div>
+          <div class="help-row"><span>折叠晴界 / 逆界</span><span><span class="kbd">Shift</span> / <span class="kbd">K</span> / <span class="kbd">X</span></span></div>
+          <div class="help-row"><span>录制 / 释放时光残影</span><span><span class="kbd">E</span> / <span class="kbd">J</span> / <span class="kbd">C</span></span></div>
+          <div class="help-row"><span>清除残影 / 重置本关</span><span><span class="kbd">Q</span> 消影 · <span class="kbd">R</span> 重开</span></div>
+          <div class="help-row"><span>造物工坊 / 静音</span><span><span class="kbd">Tab</span> 工坊 · <span class="kbd">M</span> 静音</span></div>
+        </div>
+        <div class="feature-box" style="margin-bottom:16px;text-align:left;">
+          <h4 style="color:#ffcf40;">⚡ 逆界 (INVERSE) 法则速查</h4>
+          <p>① 金币 → <strong>实心黄金砖</strong>（量子星币被吃后 3.5 秒自动再生，绝不卡关）<br>
+             ② 板栗仔 → <strong>青色弹跳果冻</strong>（不伤血，踩上直接弹飞 5.5 格高）<br>
+             ③ 尖刺 / 火球 → <strong>可穿透幻影 / 可反击能量球</strong><br>
+             ④ 水管 → <strong>向上发射反重力悬浮电梯光柱</strong><br>
+             ⑤ 滑行龟壳 → <strong>定格悬停于半空，成为你的临时跳台</strong></p>
+        </div>
+        <div class="cta-row">
+          <button class="btn-primary" id="closeHelpBtn">继续游戏</button>
+          <button class="btn-secondary" id="backToTitleBtn">返回主菜单</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAGE CLEAR / VICTORY OVERLAY -->
+    <div class="overlay hidden" id="clearOverlay">
+      <div class="title-card" style="max-width:600px;">
+        <div class="title-badge" id="clearBadge">STAGE CLEAR!</div>
+        <div class="rank-badge" id="clearRank">S+</div>
+        <h2 id="clearTitle" style="font-size:28px;">关卡征服！</h2>
+        <p id="clearSub" style="font-size:13px;color:#b2c8ec;margin-top:4px;"></p>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="val" id="statTime">00.0s</div><div class="lbl">通关耗时</div></div>
+          <div class="stat-card"><div class="val" id="statCoins">0</div><div class="lbl">收集金币</div></div>
+          <div class="stat-card"><div class="val" id="statFlips">0</div><div class="lbl">双界折叠</div></div>
+          <div class="stat-card"><div class="val" id="statEchoes">0</div><div class="lbl">残影协奏</div></div>
+        </div>
+        <div class="cta-row">
+          <button class="btn-primary" id="nextStageBtn">下一关 ▶</button>
+          <button class="btn-secondary" id="replayStageBtn">再玩一次</button>
+          <button class="btn-secondary" id="clearMenuBtn">返回选关</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOUCH CONTROLS -->
+    <div class="touch-controls" id="touchControls">
+      <div class="touch-pad">
+        <button class="tbtn" data-key="left">◀</button>
+        <button class="tbtn" data-key="right">▶</button>
+      </div>
+      <div class="touch-pad">
+        <button class="tbtn t-flip" data-action="flip">翻界</button>
+        <button class="tbtn t-echo" data-action="echo">残影</button>
+        <button class="tbtn t-jump" data-key="jump">跳</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. CONSTANTS & CORE CONFIGURATION
+  // =========================================================================
+  const CANVAS_W = 960;
+  const CANVAS_H = 560;
+  const T = 40;               // Tile size (24x14 visible grid)
+  const GRID_ROWS = 14;
+  const FIXED_DT = 1 / 60;
+
+  // Physics tuned for crisp Mario feel (normal jump = 3.4 tiles, super bounce = 5.9 tiles)
+  const PHYS = {
+    GRAVITY: 1950,
+    PARADOX_GRAVITY: 1260,
+    MAX_FALL: 920,
+    ACCEL_GROUND: 2450,
+    ACCEL_AIR: 1650,
+    FRICTION_GROUND: 2150,
+    FRICTION_AIR: 420,
+    MAX_VX: 325,
+    PARADOX_VX: 380,
+    JUMP_V: -735,
+    SUPER_BOUNCE_V: -970,
+    STOMP_BOUNCE_V: -540,
+    COYOTE_TIME: 0.115,
+    JUMP_BUFFER: 0.125,
+    ECHO_MAX_TIME: 5.0
+  };
+
+  // Tile type dictionary
+  const TILE = {
+    EMPTY: 0,
+    GROUND: 1,
+    BRICK: 2,
+    QBLOCK_COIN: 3,
+    QBLOCK_MUSH: 4,
+    USED: 5,
+    SOLAR_BLOCK: 6,     // Solid in Solar, dashed ghost in Inverse
+    INVERSE_BLOCK: 7,   // Dashed ghost in Solar, solid neon in Inverse
+    SPIKE: 8,           // Deadly in Solar, harmless data-stream in Inverse
+    PIPE_TL: 9,         // Pipe top-left (emits Anti-G beam in Inverse!)
+    PIPE_TR: 10,
+    PIPE_BL: 11,
+    PIPE_BR: 12,
+    SWITCH: 13,         // Floor P-switch (can be held by Mario OR Echo!)
+    GATE: 14,           // Laser gate (opens when switch held)
+    LAVA: 15,           // Deadly in both worlds
+    SPRING: 16,         // Classic bouncy pad
+    CASTLE_STONE: 17,   // Solid dungeon stone
+    BOSS_SWITCH_L: 18,  // Boss arena shield node L
+    BOSS_SWITCH_R: 19   // Boss arena shield node R
+  };
+
+  // =========================================================================
+  // 2. DUAL-WORLD PROCEDURAL WEBAUDIO ENGINE (BEAT-SYNCED NES <-> SYNTHWAVE)
+  // =========================================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.isInverse = false;
+      this.isBoss = false;
+      this.isParadox = false;
+      this.musicTimer = null;
+      this.step = 0;
+      this.started = false;
+      this.solarBus = null;
+      this.inverseBus = null;
+      this.inverseFilter = null;
+      this.sfxBus = null;
+      this.masterBus = null;
+    }
+
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.masterBus = this.ctx.createGain();
+      this.masterBus.gain.value = this.muted ? 0 : 0.42;
+      this.masterBus.connect(this.ctx.destination);
+
+      this.sfxBus = this.ctx.createGain();
+      this.sfxBus.gain.value = 0.72;
+      this.sfxBus.connect(this.masterBus);
+
+      this.solarBus = this.ctx.createGain();
+      this.solarBus.gain.value = this.isInverse ? 0.001 : 0.34;
+      this.solarBus.connect(this.masterBus);
+
+      this.inverseFilter = this.ctx.createBiquadFilter();
+      this.inverseFilter.type = 'lowpass';
+      this.inverseFilter.frequency.value = 1850;
+      this.inverseFilter.Q.value = 4.2;
+
+      this.inverseBus = this.ctx.createGain();
+      this.inverseBus.gain.value = this.isInverse ? 0.38 : 0.001;
+      this.inverseBus.connect(this.inverseFilter);
+      this.inverseFilter.connect(this.masterBus);
+
+      this.startMusic();
+    }
+
+    toggleMute() {
+      this.muted = !this.muted;
+      if (this.masterBus && this.ctx) {
+        this.masterBus.gain.setTargetAtTime(this.muted ? 0 : 0.42, this.ctx.currentTime, 0.03);
+      }
+      return this.muted;
+    }
+
+    setWorld(isInverse) {
+      this.isInverse = isInverse;
+      if (!this.ctx || !this.solarBus || !this.inverseBus) return;
+      const t = this.ctx.currentTime;
+      this.solarBus.gain.cancelScheduledValues(t);
+      this.inverseBus.gain.cancelScheduledValues(t);
+      this.solarBus.gain.setTargetAtTime(isInverse ? 0.0008 : 0.34, t, 0.055);
+      this.inverseBus.gain.setTargetAtTime(isInverse ? 0.38 : 0.0008, t, 0.055);
+      this.inverseFilter.frequency.setTargetAtTime(isInverse ? 2400 : 650, t, 0.08);
+    }
+
+    setMode({ boss = false, paradox = false }) {
+      this.isBoss = boss;
+      this.isParadox = paradox;
+    }
+
+    midiToFreq(m) {
+      return 440 * Math.pow(2, (m - 69) / 12);
+    }
+
+    startMusic() {
+      if (this.started) return;
+      this.started = true;
+      // Original cheerful Mario-homage progression (32 8th-note steps)
+      const solarLead = [
+        76, 0, 79, 84, 0, 79, 76, 72,
+        74, 77, 81, 0, 79, 0, 76, 0,
+        72, 76, 79, 84, 86, 84, 79, 76,
+        74, 0, 79, 74, 72, 0, 0, 0
+      ];
+      const solarBass = [
+        48, 0, 55, 0, 48, 0, 55, 0,
+        53, 0, 60, 0, 55, 0, 59, 0,
+        57, 0, 64, 0, 53, 0, 60, 0,
+        55, 0, 59, 0, 48, 55, 48, 0
+      ];
+      // Driving boss melody in D minor
+      const bossLead = [
+        62, 65, 69, 70, 69, 65, 62, 60,
+        62, 65, 69, 74, 72, 70, 69, 65,
+        67, 70, 74, 77, 76, 74, 70, 67,
+        69, 0, 69, 73, 74, 0, 62, 0
+      ];
+      const bossBass = [
+        38, 38, 45, 38, 38, 45, 41, 40,
+        38, 38, 45, 38, 43, 41, 40, 38,
+        43, 43, 50, 43, 43, 50, 46, 43,
+        45, 45, 49, 45, 38, 45, 38, 0
+      ];
+
+      const tick = () => {
+        if (this.ctx && this.ctx.state === 'running' && !this.muted) {
+          const t = this.ctx.currentTime;
+          const idx = this.step % 32;
+          const lead = this.isBoss ? bossLead[idx] : solarLead[idx];
+          const bass = this.isBoss ? bossBass[idx] : solarBass[idx];
+          const dur = this.isParadox ? 0.11 : 0.135;
+
+          // 1) Solar 8-bit Layer
+          if (lead > 0) {
+            this._tone(this.midiToFreq(lead + (this.isParadox ? 2 : 0)), 'square', dur * 0.9, 0.22, this.solarBus, t);
+          }
+          if (bass > 0) {
+            this._tone(this.midiToFreq(bass), 'triangle', dur * 1.15, 0.34, this.solarBus, t);
+          }
+          if (idx % 4 === 2) {
+            this._noise(0.035, 0.08, this.solarBus, t, 2800);
+          }
+
+          // 2) Inverse Synthwave / Quantum Arp Layer (exact same harmonic clock!)
+          if (lead > 0) {
+            this._tone(this.midiToFreq(lead + 12), 'sawtooth', dur * 1.35, 0.15, this.inverseBus, t);
+            this._tone(this.midiToFreq(lead + 7), 'sine', dur * 1.1, 0.13, this.inverseBus, t);
+          } else if (idx % 2 === 1 && bass > 0) {
+            this._tone(this.midiToFreq(bass + 24), 'triangle', dur * 0.85, 0.12, this.inverseBus, t);
+          }
+          if (bass > 0) {
+            this._tone(this.midiToFreq(bass - 12), 'sawtooth', dur * 1.3, 0.24, this.inverseBus, t);
+          }
+          // Paradox sparkle
+          if (this.isParadox && idx % 2 === 0) {
+            const sparkle = [84, 88, 91, 96][(idx / 2) % 4];
+            this._tone(this.midiToFreq(sparkle), 'sine', 0.09, 0.11, this.isInverse ? this.inverseBus : this.solarBus, t);
+          }
+          this.step++;
+        }
+        const interval = this.isBoss ? 122 : (this.isParadox ? 116 : 142);
+        this.musicTimer = setTimeout(tick, interval);
+      };
+      tick();
+    }
+
+    _tone(freq, type, dur, vol, bus, t0, freqEnd = null) {
+      if (!this.ctx || !bus) return;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(40, freq), t0);
+      if (freqEnd !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t0 + dur);
+      }
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g);
+      g.connect(bus);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    }
+
+    _noise(dur, vol, bus, t0, hiFreq = 1600) {
+      if (!this.ctx || !bus) return;
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'highpass';
+      f.frequency.value = hiFreq;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(f); f.connect(g); g.connect(bus);
+      src.start(t0);
+    }
+
+    play(name, arg = null) {
+      this.init();
+      if (!this.ctx || this.muted) return;
+      const t = this.ctx.currentTime;
+      const b = this.sfxBus;
+      switch (name) {
+        case 'jump':
+          this._tone(270, 'square', 0.14, 0.22, b, t, 640);
+          break;
+        case 'superBounce':
+          this._tone(240, 'triangle', 0.24, 0.34, b, t, 1080);
+          this._tone(480, 'sine', 0.22, 0.2, b, t + 0.03, 1320);
+          break;
+        case 'coin':
+          this._tone(988, 'square', 0.07, 0.2, b, t);
+          this._tone(1318, 'square', 0.18, 0.22, b, t + 0.065);
+          break;
+        case 'flip':
+          if (arg) { // Solar -> Inverse
+            this._tone(740, 'sawtooth', 0.22, 0.24, b, t, 220);
+            this._tone(1180, 'sine', 0.26, 0.22, b, t + 0.03, 1760);
+            this._noise(0.14, 0.16, b, t, 1200);
+          } else {   // Inverse -> Solar
+            this._tone(240, 'sawtooth', 0.2, 0.24, b, t, 880);
+            this._tone(587, 'triangle', 0.22, 0.24, b, t + 0.04, 1174);
+          }
+          break;
+        case 'phaseReject':
+          this._tone(190, 'sawtooth', 0.12, 0.26, b, t, 110);
+          break;
+        case 'echoStart':
+          this._tone(440, 'sine', 0.12, 0.24, b, t, 660);
+          this._tone(880, 'triangle', 0.14, 0.18, b, t + 0.06, 1100);
+          break;
+        case 'echoRelease':
+          this._tone(980, 'sawtooth', 0.16, 0.2, b, t, 360);
+          this._tone(523, 'sine', 0.22, 0.24, b, t + 0.06, 1046);
+          break;
+        case 'echoStomp':
+          this._tone(523, 'triangle', 0.16, 0.28, b, t, 1046);
+          this._tone(784, 'sine', 0.24, 0.24, b, t + 0.04, 1568);
+          break;
+        case 'stomp':
+          this._tone(420, 'square', 0.09, 0.26, b, t, 140);
+          this._tone(620, 'triangle', 0.08, 0.2, b, t + 0.03, 920);
+          break;
+        case 'bump':
+          this._tone(160, 'triangle', 0.09, 0.3, b, t, 75);
+          break;
+        case 'brickBreak':
+          this._noise(0.15, 0.26, b, t, 600);
+          this._tone(220, 'square', 0.12, 0.2, b, t, 70);
+          break;
+        case 'powerup':
+          [523, 659, 784, 1046, 1318].forEach((f, i) => {
+            this._tone(f, 'square', 0.09, 0.2, b, t + i * 0.055);
+          });
+          break;
+        case 'switch':
+          this._tone(660, 'square', 0.06, 0.2, b, t);
+          this._tone(880, 'square', 0.08, 0.18, b, t + 0.05);
+          break;
+        case 'paradoxStar':
+          [523, 659, 784, 988, 1046, 1318, 1568].forEach((f, i) => {
+            this._tone(f, 'triangle', 0.18, 0.26, b, t + i * 0.055);
+          });
+          break;
+        case 'hurt':
+          this._tone(340, 'sawtooth', 0.26, 0.3, b, t, 95);
+          this._noise(0.16, 0.18, b, t, 400);
+          break;
+        case 'bossHit':
+          this._noise(0.28, 0.34, b, t, 300);
+          this._tone(180, 'sawtooth', 0.3, 0.34, b, t, 55);
+          this._tone(740, 'square', 0.2, 0.22, b, t + 0.05, 1280);
+          break;
+        case 'victory':
+          [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => {
+            this._tone(f, 'square', i === 6 ? 0.45 : 0.11, 0.24, b, t + i * 0.1);
+          });
+          break;
+      }
+    }
+  }
+
+  const SFX = new SoundEngine();
+
+  // =========================================================================
+  // 3. PROCEDURAL PIXEL ART, SPRITES & DUAL-WORLD RENDERER
+  // =========================================================================
+  const Render = {
+    drawSky(ctx, camX, time, isInverse, paradoxTimer) {
+      const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+      if (paradoxTimer > 0) {
+        grad.addColorStop(0, isInverse ? '#1c0538' : '#26114f');
+        grad.addColorStop(0.55, isInverse ? '#0d264f' : '#6c2278');
+        grad.addColorStop(1, isInverse ? '#06132b' : '#e05780');
+      } else if (isInverse) {
+        grad.addColorStop(0, '#07061a');
+        grad.addColorStop(0.52, '#130c35');
+        grad.addColorStop(1, '#082542');
+      } else {
+        grad.addColorStop(0, '#3e92ff');
+        grad.addColorStop(0.62, '#78c6ff');
+        grad.addColorStop(1, '#c8eeff');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      if (isInverse || paradoxTimer > 0) {
+        // Neon perspective horizon grid & twinkling quantum stars
+        ctx.save();
+        ctx.fillStyle = 'rgba(200, 245, 255, 0.72)';
+        for (let i = 0; i < 42; i++) {
+          const sx = ((i * 173 - camX * 0.12) % (CANVAS_W + 40) + CANVAS_W + 40) % (CANVAS_W + 40) - 20;
+          const sy = (i * 89) % 300 + 18;
+          const sz = (i % 3 === 0 ? 2.5 : 1.5) * (0.65 + 0.35 * Math.sin(time * 4 + i));
+          ctx.fillRect(sx, sy, sz, sz);
+        }
+        // Subtle neon grid lines
+        ctx.strokeStyle = paradoxTimer > 0 ? 'rgba(255, 110, 210, 0.16)' : 'rgba(34, 243, 255, 0.11)';
+        ctx.lineWidth = 1;
+        const offsetX = -(camX * 0.35) % 48;
+        for (let x = offsetX; x < CANVAS_W; x += 48) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CANVAS_H); ctx.stroke();
+        }
+        for (let y = 0; y < CANVAS_H; y += 48) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CANVAS_W, y); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Parallax Distant Hills (classic Mario hills in Solar -> glowing neon wireframe mountains in Inverse!)
+      const hillSpacing = 340;
+      const startHill = Math.floor((camX * 0.28) / hillSpacing) - 1;
+      for (let i = startHill; i < startHill + 5; i++) {
+        const hx = i * hillSpacing - camX * 0.28;
+        const hw = 250 + ((Math.abs(i) * 57) % 90);
+        const hh = 135 + ((Math.abs(i) * 43) % 75);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(hx, CANVAS_H);
+        ctx.quadraticCurveTo(hx + hw * 0.5, CANVAS_H - hh * 1.9, hx + hw, CANVAS_H);
+        ctx.closePath();
+        if (isInverse) {
+          ctx.fillStyle = 'rgba(20, 18, 62, 0.65)';
+          ctx.fill();
+          ctx.strokeStyle = paradoxTimer > 0 ? 'rgba(255, 120, 230, 0.65)' : 'rgba(34, 243, 255, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          const hg = ctx.createLinearGradient(0, CANVAS_H - hh, 0, CANVAS_H);
+          hg.addColorStop(0, '#59d17b');
+          hg.addColorStop(1, '#2a8f5b');
+          ctx.fillStyle = hg;
+          ctx.fill();
+          // Mario hill spots
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.beginPath();
+          ctx.ellipse(hx + hw * 0.42, CANVAS_H - hh * 0.52, 12, 20, 0, 0, Math.PI * 2);
+          ctx.ellipse(hx + hw * 0.6, CANVAS_H - hh * 0.34, 9, 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Parallax Clouds (fluffy white in Solar -> holographic cyan rings in Inverse)
+      const cloudSpacing = 270;
+      const startCloud = Math.floor((camX * 0.18 + time * 12) / cloudSpacing) - 1;
+      for (let i = startCloud; i < startCloud + 6; i++) {
+        const cx = i * cloudSpacing - (camX * 0.18 + time * 12);
+        const cy = 62 + ((Math.abs(i) * 71) % 105);
+        ctx.save();
+        if (isInverse) {
+          ctx.strokeStyle = 'rgba(130, 240, 255, 0.32)';
+          ctx.fillStyle = 'rgba(34, 243, 255, 0.08)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(cx, cy, 86, 26, 13);
+          ctx.fill(); ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.beginPath();
+          ctx.arc(cx + 22, cy + 18, 17, 0, Math.PI * 2);
+          ctx.arc(cx + 44, cy + 12, 22, 0, Math.PI * 2);
+          ctx.arc(cx + 68, cy + 18, 16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    },
+
+    drawTile(ctx, type, x, y, isInverse, time, bumpY = 0, gateOpen = false, isSurface = true) {
+      const py = y + bumpY;
+      switch (type) {
+        case TILE.GROUND: {
+          if (isInverse) {
+            ctx.fillStyle = '#141a3a';
+            ctx.fillRect(x, py, T, T);
+            if (isSurface) {
+              ctx.fillStyle = '#22f3ff';
+              ctx.fillRect(x, py, T, 5);
+            }
+            ctx.strokeStyle = 'rgba(34, 243, 255, 0.28)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x + 1, py + 1, T - 2, T - 2);
+            ctx.fillStyle = 'rgba(168, 85, 247, 0.28)';
+            ctx.fillRect(x + 6, py + 12, 10, 10);
+            ctx.fillRect(x + 22, py + 24, 10, 8);
+          } else {
+            ctx.fillStyle = '#b96534';
+            ctx.fillRect(x, py, T, T);
+            if (isSurface) {
+              // Lush green grass cap only on top exposed ground tiles
+              ctx.fillStyle = '#36c95b';
+              ctx.fillRect(x, py, T, 9);
+              ctx.fillStyle = '#75f088';
+              ctx.fillRect(x, py, T, 3);
+            } else {
+              ctx.fillStyle = '#9c5124';
+              ctx.fillRect(x + 18, py + 5, 14, 8);
+            }
+            ctx.fillStyle = '#8f471f';
+            ctx.fillRect(x + 4, py + 14, 14, 10);
+            ctx.fillRect(x + 22, py + 22, 12, 11);
+            ctx.strokeStyle = 'rgba(65, 28, 10, 0.45)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x + 0.75, py + 0.75, T - 1.5, T - 1.5);
+          }
+          break;
+        }
+        case TILE.CASTLE_STONE: {
+          ctx.fillStyle = isInverse ? '#1d143d' : '#4a556e';
+          ctx.fillRect(x, py, T, T);
+          ctx.strokeStyle = isInverse ? 'rgba(192, 132, 252, 0.45)' : 'rgba(20, 26, 38, 0.65)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + 1, py + 1, T - 2, T - 2);
+          ctx.fillStyle = isInverse ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.14)';
+          ctx.fillRect(x + 3, py + 3, T - 6, 4);
+          break;
+        }
+        case TILE.BRICK: {
+          ctx.fillStyle = isInverse ? '#4c1d95' : '#c7562e';
+          ctx.fillRect(x, py, T, T);
+          ctx.fillStyle = isInverse ? 'rgba(232, 121, 249, 0.35)' : 'rgba(255, 195, 150, 0.35)';
+          ctx.fillRect(x + 2, py + 2, T - 4, 3);
+          ctx.strokeStyle = isInverse ? '#1e0b3e' : '#6e2611';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1, py + 1, T - 2, T - 2);
+          ctx.beginPath();
+          ctx.moveTo(x, py + T / 2); ctx.lineTo(x + T, py + T / 2);
+          ctx.moveTo(x + T / 2, py); ctx.lineTo(x + T / 2, py + T / 2);
+          ctx.moveTo(x + T / 4, py + T / 2); ctx.lineTo(x + T / 4, py + T);
+          ctx.moveTo(x + T * 0.75, py + T / 2); ctx.lineTo(x + T * 0.75, py + T);
+          ctx.stroke();
+          break;
+        }
+        case TILE.QBLOCK_COIN:
+        case TILE.QBLOCK_MUSH: {
+          const pulse = 0.85 + 0.15 * Math.sin(time * 7);
+          const g = ctx.createLinearGradient(x, py, x, py + T);
+          if (isInverse) {
+            g.addColorStop(0, '#c084fc');
+            g.addColorStop(1, '#7c3aed');
+          } else {
+            g.addColorStop(0, '#ffe159');
+            g.addColorStop(1, '#f59e0b');
+          }
+          ctx.fillStyle = g;
+          ctx.fillRect(x + 1, py + 1, T - 2, T - 2);
+          ctx.strokeStyle = isInverse ? '#f5d0fe' : '#92400e';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1, py + 1, T - 2, T - 2);
+          // Corner rivets
+          ctx.fillStyle = isInverse ? '#3b0764' : '#78350f';
+          ctx.fillRect(x + 4, py + 4, 3, 3); ctx.fillRect(x + T - 7, py + 4, 3, 3);
+          ctx.fillRect(x + 4, py + T - 7, 3, 3); ctx.fillRect(x + T - 7, py + T - 7, 3, 3);
+          ctx.fillStyle = `rgba(255,255,255,${pulse})`;
+          ctx.font = '900 22px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(type === TILE.QBLOCK_MUSH ? '★' : '?', x + T / 2, py + T / 2 + 1);
+          break;
+        }
+        case TILE.USED: {
+          ctx.fillStyle = isInverse ? '#292248' : '#7a5c47';
+          ctx.fillRect(x + 1, py + 1, T - 2, T - 2);
+          ctx.strokeStyle = isInverse ? '#564785' : '#4a3525';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1, py + 1, T - 2, T - 2);
+          break;
+        }
+        case TILE.SOLAR_BLOCK: {
+          if (!isInverse) {
+            // Solid warm amber hard-light block
+            const g = ctx.createLinearGradient(x, py, x, py + T);
+            g.addColorStop(0, '#ffb703');
+            g.addColorStop(1, '#fb8500');
+            ctx.fillStyle = g;
+            ctx.fillRect(x + 1, py + 1, T - 2, T - 2);
+            ctx.strokeStyle = '#fff3b0';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 2, py + 2, T - 4, T - 4);
+            ctx.fillStyle = 'rgba(255,255,255,0.65)';
+            ctx.beginPath(); ctx.arc(x + T / 2, py + T / 2, 6, 0, Math.PI * 2); ctx.fill();
+          } else {
+            // Dashed ghost outline in Inverse World
+            ctx.save();
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = 'rgba(255, 183, 3, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 3, py + 3, T - 6, T - 6);
+            ctx.restore();
+          }
+          break;
+        }
+        case TILE.INVERSE_BLOCK: {
+          if (isInverse) {
+            // Solid glowing cyan quantum block
+            const g = ctx.createLinearGradient(x, py, x, py + T);
+            g.addColorStop(0, '#22f3ff');
+            g.addColorStop(1, '#0284c7');
+            ctx.fillStyle = g;
+            ctx.fillRect(x + 1, py + 1, T - 2, T - 2);
+            ctx.strokeStyle = '#cffafe';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 2, py + 2, T - 4, T - 4);
+            ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+            ctx.beginPath();
+            ctx.moveTo(x + T / 2, py + 9); ctx.lineTo(x + T - 9, py + T / 2);
+            ctx.lineTo(x + T / 2, py + T - 9); ctx.lineTo(x + 9, py + T / 2);
+            ctx.closePath(); ctx.stroke();
+          } else {
+            // Dashed ghost outline in Solar World
+            ctx.save();
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = 'rgba(0, 150, 215, 0.52)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 3, py + 3, T - 6, T - 6);
+            ctx.restore();
+          }
+          break;
+        }
+        case TILE.SPIKE: {
+          if (isInverse) {
+            // Harmless hologram data waves in Inverse World!
+            ctx.save();
+            ctx.strokeStyle = 'rgba(56, 243, 255, 0.42)';
+            ctx.fillStyle = 'rgba(56, 243, 255, 0.1)';
+            ctx.lineWidth = 1.5;
+            for (let k = 0; k < 2; k++) {
+              const bx = x + k * (T / 2);
+              ctx.beginPath();
+              ctx.moveTo(bx + 2, py + T);
+              ctx.lineTo(bx + T / 4, py + 12 + Math.sin(time * 8 + k) * 2);
+              ctx.lineTo(bx + T / 2 - 2, py + T);
+              ctx.closePath();
+              ctx.fill(); ctx.stroke();
+            }
+            ctx.restore();
+          } else {
+            // Razor-sharp crimson metallic spikes in Solar World
+            for (let k = 0; k < 2; k++) {
+              const bx = x + k * (T / 2);
+              const sg = ctx.createLinearGradient(bx, py + 8, bx, py + T);
+              sg.addColorStop(0, '#ff4d6d');
+              sg.addColorStop(1, '#7a1026');
+              ctx.fillStyle = sg;
+              ctx.beginPath();
+              ctx.moveTo(bx + 1, py + T);
+              ctx.lineTo(bx + T / 4, py + 9);
+              ctx.lineTo(bx + T / 2 - 1, py + T);
+              ctx.closePath();
+              ctx.fill();
+              ctx.strokeStyle = '#ffd6de';
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+          break;
+        }
+        case TILE.PIPE_TL:
+        case TILE.PIPE_TR:
+        case TILE.PIPE_BL:
+        case TILE.PIPE_BR: {
+          const isTop = (type === TILE.PIPE_TL || type === TILE.PIPE_TR);
+          const isLeft = (type === TILE.PIPE_TL || type === TILE.PIPE_BL);
+          if (isInverse) {
+            ctx.fillStyle = isLeft ? '#0e7490' : '#155e75';
+            ctx.fillRect(x, py, T, T);
+            ctx.fillStyle = '#22f3ff';
+            ctx.fillRect(x + (isLeft ? 6 : 2), py, 6, T);
+            if (isTop) {
+              ctx.fillStyle = '#67e8f9';
+              ctx.fillRect(x - (isLeft ? 3 : 0), py, T + 3, 12);
+            }
+          } else {
+            ctx.fillStyle = isLeft ? '#22c55e' : '#15803d';
+            ctx.fillRect(x, py, T, T);
+            ctx.fillStyle = '#86efac';
+            ctx.fillRect(x + (isLeft ? 6 : 2), py, 7, T);
+            ctx.strokeStyle = '#052e16';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 0.5, py + 0.5, T - 1, T - 1);
+            if (isTop) {
+              ctx.fillStyle = isLeft ? '#4ade80' : '#16a34a';
+              ctx.fillRect(x - (isLeft ? 4 : 0), py, T + 4, 14);
+              ctx.strokeRect(x - (isLeft ? 4 : 0), py, T + 4, 14);
+            }
+          }
+          break;
+        }
+        case TILE.SWITCH:
+        case TILE.BOSS_SWITCH_L:
+        case TILE.BOSS_SWITCH_R: {
+          const pressed = gateOpen;
+          const color = type === TILE.SWITCH ? '#f43f5e' : '#22f3ff';
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(x + 3, py + T - 9, T - 6, 9);
+          ctx.fillStyle = pressed ? '#4ade80' : color;
+          const h = pressed ? 4 : 11;
+          ctx.fillRect(x + 7, py + T - 9 - h, T - 14, h);
+          if (pressed) {
+            ctx.fillStyle = 'rgba(74, 222, 128, 0.35)';
+            ctx.fillRect(x + 4, py + T - 20, T - 8, 12);
+          }
+          break;
+        }
+        case TILE.GATE: {
+          if (gateOpen) {
+            ctx.fillStyle = 'rgba(74, 222, 128, 0.16)';
+            ctx.fillRect(x + 14, py, 12, T);
+          } else {
+            const pulse = 0.72 + 0.28 * Math.sin(time * 16);
+            ctx.fillStyle = `rgba(255, 45, 85, ${pulse})`;
+            ctx.fillRect(x + 12, py, 16, T);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x + 18, py, 4, T);
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(x + 8, py, 24, 5);
+            ctx.fillRect(x + 8, py + T - 5, 24, 5);
+          }
+          break;
+        }
+        case TILE.LAVA: {
+          const wave = Math.sin(time * 5 + x * 0.08) * 3;
+          const lg = ctx.createLinearGradient(x, py, x, py + T);
+          lg.addColorStop(0, isInverse ? '#f43f5e' : '#ff6b35');
+          lg.addColorStop(1, isInverse ? '#701a75' : '#b91c1c');
+          ctx.fillStyle = lg;
+          ctx.fillRect(x, py + 6 + wave, T, T - 6 - wave);
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(x, py + 6 + wave, T, 3);
+          break;
+        }
+        case TILE.SPRING: {
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(x + 4, py + T - 8, T - 8, 8);
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(x + 10, py + T - 8); ctx.lineTo(x + T - 10, py + 20);
+          ctx.lineTo(x + 10, py + 14);
+          ctx.stroke();
+          ctx.fillStyle = '#ff4757';
+          ctx.fillRect(x + 3, py + 10, T - 6, 8);
+          ctx.fillStyle = '#ffcf40';
+          ctx.fillRect(x + 6, py + 12, T - 12, 3);
+          break;
+        }
+      }
+    },
+
+    drawMario(ctx, p, time, isInverse, isEcho = false) {
+      ctx.save();
+      const cx = p.x + p.w / 2;
+      const bottomY = p.y + p.h;
+      const sx = p.scaleX || 1;
+      const sy = p.scaleY || 1;
+      const big = p.big;
+
+      if (isEcho) {
+        ctx.globalAlpha = 0.72 + 0.16 * Math.sin(time * 12);
+      } else if (p.invuln > 0 && Math.floor(time * 18) % 2 === 0) {
+        ctx.globalAlpha = 0.42;
+      }
+
+      // Draw Chrono-Scarf (flowing physics tail behind Mario!)
+      if (p.scarf && p.scarf.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = isEcho ? '#22f3ff' : (isInverse ? '#22f3ff' : '#ffcf40');
+        ctx.lineWidth = big ? 6 : 5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.scarf[0].x, p.scarf[0].y);
+        for (let i = 1; i < p.scarf.length; i++) {
+          ctx.lineTo(p.scarf[i].x, p.scarf[i].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.translate(cx, bottomY);
+      ctx.scale(p.facing * sx, sy);
+
+      const h = p.h;
+      const w = p.w;
+      const runCycle = p.onGround && Math.abs(p.vx) > 25 ? Math.sin(time * 22) : 0;
+      const capColor = isEcho ? '#22f3ff' : (isInverse ? '#38bdf8' : '#e62e3d');
+      const shirtColor = isEcho ? '#0284c7' : (isInverse ? '#8b5cf6' : '#ef4444');
+      const overallColor = isEcho ? '#082f49' : (isInverse ? '#0f172a' : '#2563eb');
+      const skinColor = isEcho ? '#a5f3fc' : '#ffcc99';
+
+      // Boots
+      ctx.fillStyle = isEcho ? '#0ea5e9' : '#5c3317';
+      ctx.fillRect(-10 + runCycle * 4, -8, 10, 8);
+      ctx.fillRect(2 - runCycle * 4, -8, 10, 8);
+
+      // Overalls body
+      const bodyTop = -h * 0.56;
+      ctx.fillStyle = shirtColor;
+      ctx.fillRect(-11, bodyTop, 22, h * 0.36);
+      ctx.fillStyle = overallColor;
+      ctx.fillRect(-10, -h * 0.34, 20, h * 0.27);
+      ctx.fillRect(-8, bodyTop, 4, h * 0.24);
+      ctx.fillRect(4, bodyTop, 4, h * 0.24);
+
+      // Gold overall buttons
+      ctx.fillStyle = '#ffcf40';
+      ctx.fillRect(-7, -h * 0.31, 3, 3);
+      ctx.fillRect(4, -h * 0.31, 3, 3);
+
+      // Arm swing
+      ctx.fillStyle = shirtColor;
+      ctx.save();
+      ctx.translate(2, bodyTop + 5);
+      ctx.rotate(p.onGround ? -runCycle * 0.55 : -0.9);
+      ctx.fillRect(-3, 0, 7, 12);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-3, 10, 7, 5);
+      ctx.restore();
+
+      // Head
+      const headY = -h + 5;
+      ctx.fillStyle = skinColor;
+      ctx.fillRect(-10, headY + 7, 21, 15);
+      // Nose
+      ctx.fillRect(9, headY + 12, 5, 5);
+      // Mustache
+      ctx.fillStyle = isEcho ? '#0369a1' : '#3b1d0c';
+      ctx.fillRect(2, headY + 16, 11, 3);
+      // Eye
+      ctx.fillStyle = isEcho ? '#fff' : '#0f172a';
+      ctx.fillRect(4, headY + 10, 3, 5);
+
+      // Iconic Cap
+      ctx.fillStyle = capColor;
+      ctx.fillRect(-12, headY, 24, 9);
+      ctx.fillRect(-6, headY - 2, 16, 4);
+      // Cap visor
+      ctx.fillRect(5, headY + 5, 11, 4);
+      // Emblem circle
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(2, headY + 1, 6, 5);
+
+      // Echo holographic crown indicator (shows you can STOMP your echo!)
+      if (isEcho) {
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, -h - 6, 13, 4, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    },
+
+    drawCoin(ctx, c, isInverse, time) {
+      if (c.collected) {
+        // If Quantum Coin is regenerating, draw faint shimmering ring!
+        if (c.regenTimer > 0) {
+          ctx.save();
+          ctx.strokeStyle = isInverse ? 'rgba(255, 215, 64, 0.55)' : 'rgba(56, 243, 255, 0.55)';
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 2;
+          ctx.strokeRect(c.x + 6, c.y + 6, T - 12, T - 12);
+          ctx.restore();
+        }
+        return;
+      }
+      if (isInverse) {
+        // INNOVATION #1: Uncollected Coins solidify into Golden Hard-Light Platforms in Inverse World!
+        ctx.save();
+        const glow = 0.78 + 0.22 * Math.sin(time * 8 + c.x * 0.05);
+        const g = ctx.createLinearGradient(c.x, c.y, c.x, c.y + T);
+        g.addColorStop(0, '#ffe875');
+        g.addColorStop(1, '#f59e0b');
+        ctx.fillStyle = g;
+        ctx.fillRect(c.x + 2, c.y + 2, T - 4, T - 4);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${glow})`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(c.x + 2, c.y + 2, T - 4, T - 4);
+        // Hex emblem inside solidified coin
+        ctx.fillStyle = 'rgba(146, 64, 14, 0.55)';
+        ctx.fillRect(c.x + 15, c.y + 10, 10, 20);
+        ctx.fillStyle = '#fffbeb';
+        ctx.fillRect(c.x + 18, c.y + 13, 4, 14);
+        ctx.restore();
+      } else {
+        // Spinning gleaming Mario Coin in Solar World
+        ctx.save();
+        const cx = c.x + T / 2;
+        const cy = c.y + T / 2 + Math.sin(time * 4 + c.x * 0.05) * 3;
+        const spinW = Math.max(3, Math.abs(Math.cos(time * 5 + c.x * 0.02)) * 12);
+        if (c.quantum) {
+          ctx.strokeStyle = 'rgba(56, 243, 255, 0.65)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, spinW, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fffbeb';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        if (spinW > 5) {
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillRect(cx - 1.5, cy - 6, 3, 12);
+        }
+        ctx.restore();
+      }
+    },
+
+    drawEnemy(ctx, e, isInverse, time) {
+      if (!e.alive) return;
+      ctx.save();
+      const cx = e.x + e.w / 2;
+      const by = e.y + e.h;
+
+      if (e.type === 'goomba') {
+        const wobble = Math.sin(time * 10 + e.x * 0.05) * 2;
+        if (isInverse) {
+          // INNOVATION: In Inverse World, Goomba becomes a glowing Cyan Jelly-Trampoline!
+          const squash = 1 + 0.08 * Math.sin(time * 12);
+          ctx.translate(cx, by);
+          ctx.scale(squash, 2 - squash);
+          const jg = ctx.createLinearGradient(0, -e.h, 0, 0);
+          jg.addColorStop(0, '#67e8f9');
+          jg.addColorStop(1, '#0284c7');
+          ctx.fillStyle = jg;
+          ctx.beginPath();
+          ctx.roundRect(-18, -e.h + 2, 36, e.h - 2, [16, 16, 6, 6]);
+          ctx.fill();
+          ctx.strokeStyle = '#ecfeff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          // Upward chevron arrow indicating BOUNCE!
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-8, -13); ctx.lineTo(0, -21); ctx.lineTo(8, -13);
+          ctx.stroke();
+        } else {
+          // Classic grumpy Goomba in Solar World
+          ctx.translate(cx, by);
+          // Feet
+          ctx.fillStyle = '#2d1609';
+          ctx.fillRect(-13 + wobble, -7, 10, 7);
+          ctx.fillRect(3 - wobble, -7, 10, 7);
+          // Stem
+          ctx.fillStyle = '#f5d0a9';
+          ctx.fillRect(-9, -17, 18, 11);
+          // Mushroom cap
+          ctx.fillStyle = '#9a4a1e';
+          ctx.beginPath();
+          ctx.moveTo(-17, -14);
+          ctx.quadraticCurveTo(-17, -34, 0, -35);
+          ctx.quadraticCurveTo(17, -34, 17, -14);
+          ctx.closePath();
+          ctx.fill();
+          // Eyes & angry brows
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(-8, -24, 5, 7);
+          ctx.fillRect(3, -24, 5, 7);
+          ctx.fillStyle = '#111';
+          ctx.fillRect(-6, -22, 3, 5);
+          ctx.fillRect(3, -22, 3, 5);
+          ctx.strokeStyle = '#111';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-10, -27); ctx.lineTo(-2, -23);
+          ctx.moveTo(10, -27); ctx.lineTo(2, -23);
+          ctx.stroke();
+        }
+      } else if (e.type === 'koopa') {
+        ctx.translate(cx, by);
+        const dir = e.vx >= 0 ? 1 : -1;
+        if (e.shell) {
+          // Shell mode! In Inverse World, moving shells FREEZE IN STASIS as stepping stones!
+          const frozen = isInverse && e.sliding;
+          ctx.fillStyle = frozen ? '#22f3ff' : '#16a34a';
+          ctx.beginPath();
+          ctx.roundRect(-16, -24, 32, 24, [14, 14, 5, 5]);
+          ctx.fill();
+          ctx.strokeStyle = frozen ? '#ffffff' : '#dcfce7';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = frozen ? '#083344' : '#fef08a';
+          ctx.fillRect(-14, -7, 28, 6);
+          if (frozen) {
+            // Holographic stasis ring
+            ctx.strokeStyle = '#67e8f9';
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.ellipse(0, -12, 24, 16, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        } else {
+          ctx.scale(dir, 1);
+          // Walking Koopa
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(-8, -10, 8, 10);
+          ctx.fillRect(2, -10, 8, 10);
+          ctx.fillRect(4, -36, 13, 14); // head
+          ctx.fillStyle = '#111';
+          ctx.fillRect(11, -33, 3, 4);
+          ctx.fillStyle = isInverse ? '#06b6d4' : '#22c55e';
+          ctx.beginPath();
+          ctx.ellipse(-3, -20, 14, 15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ecfccb';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    },
+
+    drawBoss(ctx, b, isInverse, time) {
+      if (!b || !b.alive) return;
+      ctx.save();
+      const cx = b.x + b.w / 2;
+      const cy = b.y + b.h / 2;
+
+      // Shield dome if shielded
+      if (b.shielded) {
+        ctx.save();
+        ctx.strokeStyle = isInverse ? '#f472b6' : '#38f3ff';
+        ctx.fillStyle = isInverse ? 'rgba(244, 114, 182, 0.14)' : 'rgba(56, 243, 255, 0.14)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 56 + Math.sin(time * 8) * 3, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      if (b.hurtFlash > 0 && Math.floor(time * 24) % 2 === 0) {
+        ctx.filter = 'brightness(2.2)';
+      }
+
+      ctx.translate(cx, b.y + b.h);
+      ctx.scale(b.facing, 1);
+
+      // Mecha-Bowser ∞ armored body
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-30, -18, 22, 18); // left leg
+      ctx.fillRect(8, -18, 22, 18);   // right leg
+
+      // Spiked Quantum Shell
+      ctx.fillStyle = b.stunned > 0 ? '#64748b' : '#0f766e';
+      ctx.beginPath();
+      ctx.ellipse(-10, -48, 34, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      // Shell neon spikes
+      ctx.fillStyle = '#ffcf40';
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-36, -64 + i * 18);
+        ctx.lineTo(-52, -57 + i * 18);
+        ctx.lineTo(-36, -50 + i * 18);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Armored torso
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-16, -68, 42, 50);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-8, -62, 28, 38);
+
+      // Glowing Quantum Core on chest
+      ctx.fillStyle = b.stunned > 0 ? '#4ade80' : '#ff2e63';
+      ctx.beginPath();
+      ctx.arc(8, -44, 9 + Math.sin(time * 12) * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Mechanical Head & Horns
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(8, -90, 34, 28);
+      ctx.fillStyle = '#ff4757';
+      ctx.fillRect(24, -84, 12, 7); // glowing visor
+      // Horns
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(10, -90); ctx.lineTo(2, -106); ctx.lineTo(18, -90);
+      ctx.moveTo(24, -90); ctx.lineTo(20, -104); ctx.lineTo(32, -90);
+      ctx.fill();
+
+      // Vulnerable crown arrow when stunned!
+      if (b.stunned > 0) {
+        const bob = Math.sin(time * 14) * 5;
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.moveTo(0, -108 + bob);
+        ctx.lineTo(-10, -122 + bob);
+        ctx.lineTo(10, -122 + bob);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+
+    drawBossHUD(ctx, b) {
+      if (!b || !b.alive || !b.active) return;
+      ctx.save();
+      const bw = 420, bx = CANVAS_W / 2 - bw / 2, by2 = 66;
+      ctx.fillStyle = 'rgba(7, 11, 24, 0.86)';
+      ctx.beginPath(); ctx.roundRect(bx - 14, by2 - 22, bw + 28, 42, 12); ctx.fill();
+      ctx.strokeStyle = b.shielded ? 'rgba(56, 243, 255, 0.6)' : 'rgba(74, 222, 128, 0.9)';
+      ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = '#eef5ff';
+      ctx.font = '800 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        b.shielded ? 'MECHA-BOWSER ∞ · 护盾开启（残影双开关过载 / 逆界踩蓝球反击）' : '⚡ 护盾已破！快踩头击碎量子核心！',
+        CANVAS_W / 2, by2 - 6
+      );
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.fillRect(bx, by2 + 3, bw, 10);
+      const hpRatio = Math.max(0, b.hp / b.maxHp);
+      const hg = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+      hg.addColorStop(0, '#ff4757'); hg.addColorStop(1, '#ffcf40');
+      ctx.fillStyle = hg;
+      ctx.fillRect(bx, by2 + 3, bw * hpRatio, 10);
+      // Segment markers
+      ctx.strokeStyle = '#070b18';
+      ctx.lineWidth = 2;
+      for (let i = 1; i < b.maxHp; i++) {
+        const sx = bx + (bw / b.maxHp) * i;
+        ctx.beginPath(); ctx.moveTo(sx, by2 + 3); ctx.lineTo(sx, by2 + 13); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  };
+
+  // Extended World Render Helpers (Pipe Anti-G Beams, Paradox Prism, Powerups, Flagpole, Signs)
+  Render.drawPipeBeam = function(ctx, col, topRow, time) {
+    const x = col * T;
+    const beamH = 6.2 * T;
+    const topY = Math.max(0, topRow * T - beamH);
+    const actualH = topRow * T - topY;
+    ctx.save();
+    const g = ctx.createLinearGradient(x, topRow * T, x, topY);
+    g.addColorStop(0, 'rgba(34, 243, 255, 0.44)');
+    g.addColorStop(0.65, 'rgba(168, 85, 247, 0.22)');
+    g.addColorStop(1, 'rgba(34, 243, 255, 0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x + 4, topY, T * 2 - 8, actualH);
+
+    // Rising anti-gravity chevrons
+    ctx.strokeStyle = 'rgba(180, 250, 255, 0.72)';
+    ctx.lineWidth = 2;
+    const step = 34;
+    const shift = (time * 130) % step;
+    for (let y = topRow * T - shift; y > topY + 12; y -= step) {
+      const alpha = Math.max(0, (y - topY) / actualH);
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.beginPath();
+      ctx.moveTo(x + 18, y + 6);
+      ctx.lineTo(x + T, y - 5);
+      ctx.lineTo(x + T * 2 - 18, y + 6);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  Render.drawPrism = function(ctx, item, time) {
+    if (item.collected) return;
+    const cx = item.x + T / 2;
+    const cy = item.y + T / 2 + Math.sin(time * 4.5) * 6;
+    ctx.save();
+    ctx.translate(cx, cy);
+    // Outer prismatic halo
+    const rg = ctx.createRadialGradient(0, 0, 3, 0, 0, 28);
+    rg.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    rg.addColorStop(0.4, 'rgba(232, 121, 249, 0.55)');
+    rg.addColorStop(0.75, 'rgba(34, 243, 255, 0.25)');
+    rg.addColorStop(1, 'rgba(34, 243, 255, 0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+
+    ctx.rotate(time * 1.9);
+    const hue = (time * 140) % 360;
+    ctx.fillStyle = `hsl(${hue}, 95%, 68%)`;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -16); ctx.lineTo(13, 0); ctx.lineTo(0, 16); ctx.lineTo(-13, 0);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  };
+
+  Render.drawPowerup = function(ctx, p, isInverse, time) {
+    if (!p.alive) return;
+    ctx.save();
+    const cx = p.x + p.w / 2;
+    const by = p.y + p.h;
+    ctx.translate(cx, by);
+    // Stem
+    ctx.fillStyle = '#fde68a';
+    ctx.fillRect(-7, -12, 14, 12);
+    // Cap
+    ctx.fillStyle = isInverse ? '#a855f7' : '#ef4444';
+    ctx.beginPath();
+    ctx.arc(0, -14, 15, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Classic mushroom spots
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(-6, -20, 3.5, 0, Math.PI * 2);
+    ctx.arc(6, -19, 3.5, 0, Math.PI * 2);
+    ctx.arc(0, -25, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  Render.drawFireball = function(ctx, f, isInverse, time) {
+    if (!f.alive) return;
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    const counterable = isInverse || f.reflected;
+    const r = f.r || 11;
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.7);
+    if (f.reflected) {
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.5, '#4ade80');
+      g.addColorStop(1, 'rgba(74, 222, 128, 0)');
+    } else if (counterable) {
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.45, '#22f3ff');
+      g.addColorStop(1, 'rgba(34, 243, 255, 0)');
+    } else {
+      g.addColorStop(0, '#fef08a');
+      g.addColorStop(0.45, '#ff4757');
+      g.addColorStop(1, 'rgba(255, 71, 87, 0)');
+    }
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = f.reflected ? '#bbf7d0' : (counterable ? '#cffafe' : '#fffbeb');
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2); ctx.fill();
+    if (counterable && !f.reflected) {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, r + 3 + Math.sin(time * 16) * 2, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  Render.drawGoal = function(ctx, goal, isInverse, time) {
+    if (!goal) return;
+    const x = goal.col * T;
+    const baseY = (goal.baseRow + 1) * T;
+    if (goal.kind === 'crown') {
+      if (!goal.unlocked) return;
+      const cx = x + T / 2;
+      const cy = goal.baseRow * T + Math.sin(time * 4) * 7;
+      ctx.save();
+      ctx.translate(cx, cy);
+      const rg = ctx.createRadialGradient(0, 0, 4, 0, 0, 42);
+      rg.addColorStop(0, 'rgba(255, 240, 140, 0.95)');
+      rg.addColorStop(0.5, 'rgba(255, 190, 59, 0.4)');
+      rg.addColorStop(1, 'rgba(255, 190, 59, 0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffcf40';
+      ctx.strokeStyle = '#fffbeb';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-18, 12); ctx.lineTo(-20, -10); ctx.lineTo(-8, 0);
+      ctx.lineTo(0, -16); ctx.lineTo(8, 0); ctx.lineTo(20, -10); ctx.lineTo(18, 12);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#22f3ff';
+      ctx.beginPath(); ctx.arc(0, 2, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    // Classic Mario Flagpole + Miniature Castle!
+    const topY = (goal.baseRow - 7) * T;
+    ctx.save();
+    // Base block
+    ctx.fillStyle = isInverse ? '#38bdf8' : '#78350f';
+    ctx.fillRect(x + 6, baseY - T, T - 12, T);
+    // Pole
+    ctx.fillStyle = isInverse ? '#67e8f9' : '#e2e8f0';
+    ctx.fillRect(x + T / 2 - 3, topY, 6, baseY - T - topY);
+    // Top orb
+    ctx.fillStyle = '#ffcf40';
+    ctx.beginPath(); ctx.arc(x + T / 2, topY, 9, 0, Math.PI * 2); ctx.fill();
+    // Fluttering flag
+    const wave = Math.sin(time * 7) * 4;
+    ctx.fillStyle = isInverse ? '#22f3ff' : '#ff4757';
+    ctx.beginPath();
+    ctx.moveTo(x + T / 2 + 3, topY + 12);
+    ctx.lineTo(x + T / 2 + 46, topY + 24 + wave);
+    ctx.lineTo(x + T / 2 + 3, topY + 38);
+    ctx.closePath();
+    ctx.fill();
+
+    // Castle to the right of flagpole
+    const cx = x + T * 3;
+    const cw = T * 3.4, ch = T * 3.2;
+    ctx.fillStyle = isInverse ? '#1e1b4b' : '#b4532a';
+    ctx.fillRect(cx, baseY - ch, cw, ch);
+    ctx.strokeStyle = isInverse ? '#a855f7' : '#5c230d';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx, baseY - ch, cw, ch);
+    // Battlements
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = isInverse ? '#312e81' : '#c25e33';
+      ctx.fillRect(cx + i * 36, baseY - ch - 16, 24, 16);
+    }
+    // Arched Door
+    ctx.fillStyle = '#090d1a';
+    ctx.beginPath();
+    ctx.roundRect(cx + cw / 2 - 20, baseY - 52, 40, 52, [20, 20, 0, 0]);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  Render.drawCheckpoint = function(ctx, cp, isInverse, time) {
+    if (!cp) return;
+    const x = cp.col * T + T / 2;
+    const by = (cp.row + 1) * T;
+    ctx.save();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(x - 2, by - 58, 4, 58);
+    ctx.fillStyle = cp.activated ? '#4ade80' : '#94a3b8';
+    ctx.beginPath();
+    ctx.moveTo(x + 2, by - 56);
+    ctx.lineTo(x + 28, by - 46 + (cp.activated ? Math.sin(time * 9) * 2.5 : 0));
+    ctx.lineTo(x + 2, by - 36);
+    ctx.closePath();
+    ctx.fill();
+    if (cp.activated) {
+      ctx.fillStyle = '#bbf7d0';
+      ctx.font = '800 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CP', x, by - 64);
+    }
+    ctx.restore();
+  };
+
+  Render.drawSign = function(ctx, sign, isInverse, time) {
+    const x = sign.col * T;
+    const y = sign.row * T + Math.sin(time * 2.5 + sign.col) * 2.5;
+    ctx.save();
+    ctx.font = '700 12px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+    const w = Math.max(120, ctx.measureText(sign.text).width + 26);
+    ctx.fillStyle = isInverse ? 'rgba(13, 18, 46, 0.86)' : 'rgba(15, 23, 42, 0.78)';
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - 16, w, 30, 10); ctx.fill();
+    ctx.strokeStyle = isInverse ? 'rgba(34, 243, 255, 0.65)' : 'rgba(255, 207, 64, 0.65)';
+    ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = isInverse ? '#c9fcff' : '#fff8dc';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(sign.text, x, y - 1);
+    ctx.restore();
+  };
+
+  // =========================================================================
+  // 4. STAGE DEFINITIONS (3 HAND-CRAFTED PARADOX STAGES + BOSS + SANDBOX)
+  // =========================================================================
+  function makeEmptyGrid(cols) {
+    return Array.from({ length: GRID_ROWS }, () => new Uint8Array(cols));
+  }
+
+  function fillRectTile(grid, c1, r1, c2, r2, tile) {
+    for (let r = r1; r <= r2; r++) {
+      if (r < 0 || r >= GRID_ROWS) continue;
+      for (let c = c1; c <= c2; c++) {
+        if (c < 0 || c >= grid[0].length) continue;
+        grid[r][c] = tile;
+      }
+    }
+  }
+
+  function addPipe(grid, col, topRow, bottomRow) {
+    grid[topRow][col] = TILE.PIPE_TL;
+    grid[topRow][col + 1] = TILE.PIPE_TR;
+    for (let r = topRow + 1; r <= bottomRow; r++) {
+      grid[r][col] = TILE.PIPE_BL;
+      grid[r][col + 1] = TILE.PIPE_BR;
+    }
+  }
+
+  const STAGE_META = [
+    { id: 0, code: '1-1', name: '晴逆初遇', sub: '金币凝桥 · 果冻弹簧 · 水管光柱', boss: false },
+    { id: 1, code: '1-2', name: '时光回廊', sub: '踩影登天 · 残影开关 · 空中定龟', boss: false },
+    { id: 2, code: '1-3', name: '因果穹顶', sub: '终极 Boss · 量子酷霸王 ∞', boss: true },
+    { id: 'sandbox', code: 'LAB', name: '造物工坊', sub: '自由绘制双界与残影机关', boss: false }
+  ];
+
+  function buildStage(stageId) {
+    if (stageId === 0) {
+      // STAGE 1-1: SOLAR // INVERSE
+      const cols = 112;
+      const g = makeEmptyGrid(cols);
+      const coins = [];
+      const enemies = [];
+      const signs = [];
+      const addCoin = (c, r, quantum = false) => coins.push({ x: c * T, y: r * T, col: c, row: r, quantum, collected: false, regenTimer: 0 });
+      const addEnemy = (type, c, r) => enemies.push({ type, x: c * T + 3, y: r * T + 4, w: 34, h: 36, vx: -68, vy: 0, alive: true, shell: false, sliding: false, spawnCol: c, spawnRow: r });
+
+      // Section 1: Classic Mario intro (0..24)
+      fillRectTile(g, 0, 12, 24, 13, TILE.GROUND);
+      g[9][9] = TILE.QBLOCK_COIN;
+      g[9][10] = TILE.BRICK;
+      g[9][11] = TILE.QBLOCK_MUSH;
+      g[9][12] = TILE.BRICK;
+      g[9][13] = TILE.QBLOCK_COIN;
+      g[6][11] = TILE.QBLOCK_COIN;
+      addEnemy('goomba', 16, 11);
+      addCoin(18, 10, false); addCoin(19, 10, false);
+      signs.push({ col: 6, row: 7.4, text: '← → 移动 · 空格跳跃 · 顶问号拿超级蘑菇' });
+      signs.push({ col: 22.5, row: 8.6, text: '按 [SHIFT] 折叠逆界 → 金币凝固成黄金桥！' });
+
+      // Section 2: Quantum Coin Bridge over 9-tile chasm (25..33)
+      for (let c = 26; c <= 32; c++) addCoin(c, 11, true);
+      for (let c = 28; c <= 30; c++) addCoin(c, 8, false);
+
+      // Section 3: Jelly-Goomba Super Bounce! (34..49)
+      fillRectTile(g, 34, 12, 54, 13, TILE.GROUND);
+      signs.push({ col: 38.5, row: 8.5, text: '逆界中：板栗仔变超级弹簧垫（不伤血，直弹高台！）' });
+      addEnemy('goomba', 40, 11);
+      // High bonus treasure deck (4 tiles high, reachable via Jelly-Goomba bounce!)
+      fillRectTile(g, 43, 8, 49, 8, TILE.BRICK);
+      g[5][45] = TILE.QBLOCK_COIN;
+      g[5][46] = TILE.QBLOCK_MUSH;
+      g[5][47] = TILE.QBLOCK_COIN;
+      for (let c = 43; c <= 49; c++) addCoin(c, 7, false);
+      // Small safety step in case player defeated Goomba in Solar
+      g[10][42] = TILE.INVERSE_BLOCK;
+
+      // Section 4: Warp Pipe Anti-Gravity Tractor Beam + Phase Rhythm (50..74)
+      signs.push({ col: 52.5, row: 7.5, text: '逆界水管会喷出反重力电梯光柱！' });
+      addPipe(g, 52, 10, 11);
+      // Upper sky deck reached by pipe beam
+      fillRectTile(g, 55, 6, 59, 6, TILE.GROUND);
+      for (let c = 56; c <= 58; c++) addCoin(c, 5, false);
+
+      // Alternating Solar / Inverse Phase Platforms (61..72)
+      fillRectTile(g, 61, 7, 63, 7, TILE.SOLAR_BLOCK);
+      fillRectTile(g, 65, 6, 67, 6, TILE.INVERSE_BLOCK);
+      fillRectTile(g, 69, 7, 71, 7, TILE.SOLAR_BLOCK);
+      addCoin(62, 6, false); addCoin(66, 5, false); addCoin(70, 6, false);
+      // Lower safety ground with spikes (harmless in Inverse!)
+      fillRectTile(g, 55, 12, 74, 13, TILE.GROUND);
+      fillRectTile(g, 58, 11, 68, 11, TILE.SPIKE);
+      addPipe(g, 72, 10, 11);
+
+      // Section 5: Spike Corridor + Paradox Prism (75..92)
+      fillRectTile(g, 75, 12, 111, 13, TILE.GROUND);
+      signs.push({ col: 78, row: 8.6, text: '尖刺在逆界会数据化透明，直接穿行！' });
+      fillRectTile(g, 76, 11, 80, 11, TILE.SPIKE);
+      addEnemy('goomba', 84, 11);
+      addCoin(83, 8, true); addCoin(84, 8, true); addCoin(85, 8, true);
+      signs.push({ col: 85.5, row: 3.4, text: '★ 奇观棱镜：触碰触发【星轨漫步】！' });
+
+      // Phase staircase to Flagpole (89..98)
+      for (let step = 0; step < 5; step++) {
+        const col = 90 + step * 2;
+        const row = 11 - step;
+        const tile = step % 2 === 0 ? TILE.SOLAR_BLOCK : TILE.INVERSE_BLOCK;
+        g[row][col] = tile;
+        g[row][col + 1] = tile;
+      }
+
+      return {
+        id: 0, cols, grid: g, coins, enemies, signs,
+        spawn: { x: 2 * T, y: 10 * T },
+        checkpoint: { col: 50, row: 11, activated: false },
+        prism: { x: 84 * T, y: 5 * T, collected: false, kind: 'astral' },
+        goal: { col: 103, baseRow: 11, kind: 'flag', unlocked: true },
+        boss: null
+      };
+    }
+
+    if (stageId === 1) {
+      // STAGE 1-2: CHRONO // ECHO
+      const cols = 118;
+      const g = makeEmptyGrid(cols);
+      const coins = [];
+      const enemies = [];
+      const signs = [];
+      const addCoin = (c, r, quantum = false) => coins.push({ x: c * T, y: r * T, col: c, row: r, quantum, collected: false, regenTimer: 0 });
+      const addEnemy = (type, c, r, respawn = false) => enemies.push({ type, x: c * T + 3, y: r * T + 4, w: 34, h: 36, vx: -66, vy: 0, alive: true, shell: false, sliding: false, spawnCol: c, spawnRow: r, respawn });
+
+      // Section 1: Self-Stomp Echo Climb (0..24)
+      fillRectTile(g, 0, 12, 24, 13, TILE.GROUND);
+      g[9][8] = TILE.QBLOCK_MUSH;
+      g[9][9] = TILE.QBLOCK_COIN;
+      signs.push({ col: 6.5, row: 7.4, text: '按 [E] 录制5秒分身，再按 [E] 瞬回锚点释放！' });
+      signs.push({ col: 14, row: 9.2, text: '站在墙下录个残影，跳踩自己头顶直冲 5 格高台！' });
+      // 5-tile tall plateau (r=7..13)
+      fillRectTile(g, 17, 7, 24, 13, TILE.GROUND);
+      for (let c = 18; c <= 23; c++) addCoin(c, 6, false);
+
+      // Section 2: Echo Switch + Laser Gate Puzzle (25..47)
+      fillRectTile(g, 25, 12, 47, 13, TILE.GROUND);
+      signs.push({ col: 33, row: 8.2, text: '按 [E] 踩住红色开关保持3秒 → 释放残影替你开门！' });
+      g[11][31] = TILE.SWITCH;
+      // Overhead chamber so you MUST open the gate (cannot jump over it)
+      fillRectTile(g, 38, 0, 42, 7, TILE.CASTLE_STONE);
+      fillRectTile(g, 40, 8, 40, 11, TILE.GATE);
+      for (let c = 42; c <= 45; c++) addCoin(c, 10, false);
+
+      // Section 3: Frozen Koopa Shell Air-Vault (48..75)
+      fillRectTile(g, 48, 12, 57, 13, TILE.GROUND);
+      signs.push({ col: 53.5, row: 8.2, text: '踩龟壳踢飞 → 按 [SHIFT] 逆界定格龟壳空中当跳台！' });
+      addEnemy('koopa', 54, 11, true);
+      // Wide gap 58..66 with Quantum Coin backup stepping stones
+      addCoin(60, 10, true); addCoin(61, 10, true);
+      addCoin(64, 9, true); addCoin(65, 9, true);
+      fillRectTile(g, 67, 12, 77, 13, TILE.GROUND);
+      // Smashable brick wall
+      fillRectTile(g, 71, 9, 71, 11, TILE.BRICK);
+      addCoin(72, 10, false); addCoin(73, 10, false);
+      g[8][73] = TILE.QBLOCK_MUSH;
+
+      // Section 4: Pipe Elevator + Upper Switch + Paradox Prism (78..99)
+      fillRectTile(g, 78, 12, 117, 13, TILE.GROUND);
+      addPipe(g, 78, 10, 11);
+      // Upper sky gallery
+      fillRectTile(g, 81, 6, 95, 6, TILE.CASTLE_STONE);
+      g[5][84] = TILE.SWITCH;
+      fillRectTile(g, 89, 0, 91, 1, TILE.CASTLE_STONE);
+      fillRectTile(g, 90, 2, 90, 5, TILE.GATE);
+      signs.push({ col: 85.5, row: 3.4, text: '残影踩开关开高空激光门 → 获取奇观棱镜！' });
+      // Lower gauntlet alternative
+      fillRectTile(g, 82, 11, 86, 11, TILE.SPIKE);
+      addEnemy('goomba', 89, 11);
+      addEnemy('goomba', 94, 11);
+
+      // Section 5: Dual-Phase Staircase to Flagpole
+      for (let i = 0; i < 5; i++) {
+        const col = 98 + i * 2;
+        const row = 11 - i;
+        g[row][col] = i % 2 === 0 ? TILE.INVERSE_BLOCK : TILE.SOLAR_BLOCK;
+        g[row][col + 1] = g[row][col];
+      }
+
+      return {
+        id: 1, cols, grid: g, coins, enemies, signs,
+        spawn: { x: 2 * T, y: 10 * T },
+        checkpoint: { col: 45, row: 11, activated: false },
+        prism: { x: 93 * T, y: 4 * T, collected: false, kind: 'overdrive' },
+        goal: { col: 110, baseRow: 11, kind: 'flag', unlocked: true },
+        boss: null
+      };
+    }
+
+    if (stageId === 2) {
+      // STAGE 1-3: CAUSALITY CITADEL + MECHA-BOWSER ∞ BOSS ARENA
+      const cols = 76;
+      const g = makeEmptyGrid(cols);
+      const coins = [];
+      const enemies = [];
+      const signs = [];
+      const addCoin = (c, r, quantum = false) => coins.push({ x: c * T, y: r * T, col: c, row: r, quantum, collected: false, regenTimer: 0 });
+      const addEnemy = (type, c, r, respawn = false) => enemies.push({ type, x: c * T + 3, y: r * T + 4, w: 34, h: 36, vx: -72, vy: 0, alive: true, shell: false, sliding: false, spawnCol: c, spawnRow: r, respawn });
+
+      // Castle approach (0..45)
+      fillRectTile(g, 0, 12, 9, 13, TILE.CASTLE_STONE);
+      g[9][6] = TILE.QBLOCK_MUSH;
+      g[9][7] = TILE.QBLOCK_COIN;
+      signs.push({ col: 6, row: 7.4, text: '终章 · 因果穹顶：冲过熔岩阵挑战量子酷霸王 ∞！' });
+
+      // Lava chasm with alternating Solar / Inverse + Quantum Coin stepping blocks (10..21)
+      fillRectTile(g, 10, 13, 21, 13, TILE.LAVA);
+      fillRectTile(g, 11, 10, 13, 10, TILE.SOLAR_BLOCK);
+      addCoin(14, 9, true); addCoin(15, 9, true);
+      fillRectTile(g, 16, 8, 18, 8, TILE.INVERSE_BLOCK);
+      fillRectTile(g, 19, 10, 20, 10, TILE.SOLAR_BLOCK);
+
+      // Pipe vault over spiked fortress wall (22..32)
+      fillRectTile(g, 22, 12, 27, 13, TILE.CASTLE_STONE);
+      addPipe(g, 25, 10, 11);
+      fillRectTile(g, 28, 7, 30, 13, TILE.CASTLE_STONE);
+      fillRectTile(g, 28, 6, 30, 6, TILE.SPIKE);
+
+      // Pre-boss bridge (31..49)
+      fillRectTile(g, 31, 12, 75, 13, TILE.CASTLE_STONE);
+      addEnemy('goomba', 35, 11);
+      addEnemy('koopa', 40, 11, false);
+      g[8][42] = TILE.QBLOCK_MUSH;
+      addCoin(37, 9, false); addCoin(38, 9, false); addCoin(39, 9, false);
+
+      // BOSS ARENA (x = 50..73, right wall x = 74..75)
+      fillRectTile(g, 74, 0, 75, 13, TILE.CASTLE_STONE);
+      // Left & Right Anti-G Pipes
+      addPipe(g, 51, 10, 11);
+      addPipe(g, 71, 10, 11);
+      // Left & Right Upper Catwalks with Dual Shield-Breaker Switches!
+      fillRectTile(g, 54, 7, 57, 7, TILE.CASTLE_STONE);
+      g[6][55] = TILE.BOSS_SWITCH_L;
+      fillRectTile(g, 66, 7, 69, 7, TILE.CASTLE_STONE);
+      g[6][68] = TILE.BOSS_SWITCH_R;
+      // Central Quantum Coin Sky Bridge
+      for (let c = 59; c <= 64; c++) addCoin(c, 7, true);
+      // Low Phase Platforms for quick dodging
+      fillRectTile(g, 58, 10, 59, 10, TILE.SOLAR_BLOCK);
+      fillRectTile(g, 64, 10, 65, 10, TILE.INVERSE_BLOCK);
+      signs.push({ col: 62, row: 4.5, text: '破盾法①：用残影同时踩亮左右开关  ｜  法②：逆界踩蓝色火球反弹！' });
+
+      return {
+        id: 2, cols, grid: g, coins, enemies, signs,
+        spawn: { x: 2 * T, y: 10 * T },
+        checkpoint: { col: 45, row: 11, activated: false },
+        prism: null,
+        goal: { col: 62, baseRow: 9, kind: 'crown', unlocked: false },
+        arenaMinCol: 50,
+        arenaMaxCol: 74,
+        boss: {
+          x: 66 * T, y: 12 * T - 92, w: 68, h: 92,
+          vx: -95, vy: 0, facing: -1,
+          hp: 3, maxHp: 3, alive: true, active: false,
+          shielded: true, shieldHits: 0, stunned: 0, hurtFlash: 0,
+          fireTimer: 1.8, jumpTimer: 4.2, flipTimer: 7.5
+        }
+      };
+    }
+
+    // SANDBOX / ARCHITECT TEMPLATE
+    const cols = 64;
+    const g = makeEmptyGrid(cols);
+    fillRectTile(g, 0, 12, 63, 13, TILE.GROUND);
+    g[9][10] = TILE.QBLOCK_MUSH;
+    g[9][11] = TILE.BRICK;
+    g[9][12] = TILE.SOLAR_BLOCK;
+    g[9][13] = TILE.INVERSE_BLOCK;
+    addPipe(g, 18, 10, 11);
+    const coins = [];
+    for (let c = 24; c <= 28; c++) coins.push({ x: c * T, y: 9 * T, col: c, row: 9, quantum: true, collected: false, regenTimer: 0 });
+    return {
+      id: 'sandbox', cols, grid: g, coins,
+      enemies: [
+        { type: 'goomba', x: 15 * T, y: 11 * T + 4, w: 34, h: 36, vx: -68, vy: 0, alive: true, shell: false, sliding: false, spawnCol: 15, spawnRow: 11 }
+      ],
+      signs: [{ col: 7, row: 7.5, text: '🛠 造物工坊：按 [TAB] 随时切换编辑 / 试玩模式！' }],
+      spawn: { x: 2 * T, y: 10 * T },
+      checkpoint: null,
+      prism: { x: 35 * T, y: 6 * T, collected: false, kind: 'astral' },
+      goal: { col: 56, baseRow: 11, kind: 'flag', unlocked: true },
+      boss: null
+    };
+  }
+
+  // =========================================================================
+  // 5. CORE GAME ENGINE (PHYSICS, FLIP, ECHO, BOSS AI, ARCHITECT STUDIO)
+  // =========================================================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // DOM References
+  const elStagePill = document.getElementById('stagePill');
+  const elWorldPill = document.getElementById('worldPill');
+  const elWorldText = document.getElementById('worldText');
+  const elEchoPill = document.getElementById('echoPill');
+  const elEchoText = document.getElementById('echoText');
+  const elEchoBar = document.getElementById('echoBar');
+  const elHearts = document.getElementById('heartsWrap');
+  const elCoinPill = document.getElementById('coinPill');
+  const elScorePill = document.getElementById('scorePill');
+  const elToast = document.getElementById('bannerToast');
+  const elTitle = document.getElementById('titleOverlay');
+  const elHelp = document.getElementById('helpOverlay');
+  const elClear = document.getElementById('clearOverlay');
+  const elArchBar = document.getElementById('architectBar');
+  const elArchPalette = document.getElementById('archPalette');
+  const elArchBtn = document.getElementById('archBtn');
+  const elMuteBtn = document.getElementById('muteBtn');
+  const elTouch = document.getElementById('touchControls');
+
+  // Global Game State
+  const state = {
+    mode: 'title',            // 'title' | 'playing' | 'architect' | 'paused' | 'clear'
+    helpReturnMode: 'title',
+    selectedStage: 0,
+    level: null,
+    coinGrid: null,
+    pipeTops: [],
+    isInverse: false,
+    time: 0,
+    stageTime: 0,
+    camX: 0,
+    shake: 0,
+    hitstop: 0,
+    paradoxTimer: 0,
+    paradoxPulseTimer: 0,
+    gateOpen: false,
+    bossSwitchL: false,
+    bossSwitchR: false,
+    bossLaserAnim: 0,
+    arenaLocked: false,
+    score: 0,
+    coinsCollected: 0,
+    stageCoins: 0,
+    stats: { flips: 0, echoes: 0, stomps: 0 },
+    toastTimer: 0,
+
+    // Radial World-Flip Shockwave Transition
+    shockwave: { active: false, originX: 0, originY: 0, radius: 0, maxRadius: 1180, prevInverse: false },
+
+    // Player (Mario)
+    player: null,
+
+    // Chrono-Echo System
+    echoMode: 'idle',         // 'idle' | 'recording' | 'playing'
+    echoAnchor: null,
+    echoFrames: [],
+    echoTimer: 0,
+    echoPlayIdx: 0,
+    echoObj: null,
+
+    // Dynamic entities
+    powerups: [],
+    fireballs: [],
+    particles: [],
+    popups: [],
+    bumpMap: new Map(),       // key "c,r" -> { timer }
+    afterimages: [],
+
+    // Architect Studio state
+    archBrush: 'ground',
+    archDrawing: false,
+    archErasing: false,
+    archHover: null,
+    archSnapshot: null,
+
+    // Title screen background animation
+    demoX: 120,
+    demoY: 432,
+    demoVy: 0
+  };
+
+  // Input Handling
+  const keys = { left: false, right: false, jump: false };
+  let jumpBufferTimer = 0;
+
+  function showToast(msg, duration = 2.6) {
+    elToast.textContent = msg;
+    elToast.classList.add('show');
+    state.toastTimer = duration;
+  }
+
+  function makePlayer(x, y) {
+    const scarf = [];
+    for (let i = 0; i < 6; i++) scarf.push({ x: x + 12, y: y + 20 });
+    return {
+      x, y, w: 28, h: 42,
+      vx: 0, vy: 0,
+      facing: 1,
+      onGround: false,
+      coyote: 0,
+      hp: 3, maxHp: 3,
+      big: false,
+      invuln: 0,
+      scaleX: 1, scaleY: 1,
+      scarf,
+      respawnX: x, respawnY: y,
+      inBeam: false
+    };
+  }
+
+  function rebuildSpatialCaches() {
+    const lv = state.level;
+    state.coinGrid = Array.from({ length: GRID_ROWS }, () => new Int32Array(lv.cols).fill(-1));
+    lv.coins.forEach((c, idx) => {
+      if (c.row >= 0 && c.row < GRID_ROWS && c.col >= 0 && c.col < lv.cols) {
+        state.coinGrid[c.row][c.col] = idx;
+      }
+    });
+    state.pipeTops = [];
+    for (let r = 0; r < GRID_ROWS; r++) {
+      for (let c = 0; c < lv.cols; c++) {
+        if (lv.grid[r][c] === TILE.PIPE_TL) {
+          state.pipeTops.push({ col: c, row: r });
+        }
+      }
+    }
+  }
+
+  function cloneLevelData(lv) {
+    return {
+      id: lv.id,
+      cols: lv.cols,
+      grid: lv.grid.map(row => new Uint8Array(row)),
+      coins: lv.coins.map(c => ({ ...c, collected: false, regenTimer: 0 })),
+      enemies: lv.enemies.map(e => ({ ...e, alive: true, shell: false, sliding: false })),
+      signs: lv.signs.map(s => ({ ...s })),
+      spawn: { ...lv.spawn },
+      checkpoint: lv.checkpoint ? { ...lv.checkpoint, activated: false } : null,
+      prism: lv.prism ? { ...lv.prism, collected: false } : null,
+      goal: lv.goal ? { ...lv.goal } : null,
+      arenaMinCol: lv.arenaMinCol,
+      arenaMaxCol: lv.arenaMaxCol,
+      boss: lv.boss ? { ...lv.boss } : null
+    };
+  }
+
+  function loadStage(stageId, { enterArchitect = false, customLevel = null } = {}) {
+    state.selectedStage = stageId;
+    state.level = customLevel ? cloneLevelData(customLevel) : buildStage(stageId);
+    rebuildSpatialCaches();
+
+    state.isInverse = false;
+    state.stageTime = 0;
+    state.paradoxTimer = 0;
+    state.paradoxPulseTimer = 0;
+    state.gateOpen = false;
+    state.bossSwitchL = false;
+    state.bossSwitchR = false;
+    state.bossLaserAnim = 0;
+    state.arenaLocked = false;
+    state.shake = 0;
+    state.hitstop = 0;
+    state.shockwave.active = false;
+    state.powerups = [];
+    state.fireballs = [];
+    state.particles = [];
+    state.popups = [];
+    state.afterimages = [];
+    state.bumpMap.clear();
+    state.stageCoins = 0;
+    state.stats = { flips: 0, echoes: 0, stomps: 0 };
+    state.echoMode = 'idle';
+    state.echoFrames = [];
+    state.echoAnchor = null;
+    state.echoObj = null;
+    state.echoTimer = 0;
+
+    state.player = makePlayer(state.level.spawn.x, state.level.spawn.y);
+    state.camX = Math.max(0, state.player.x - 240);
+
+    document.body.classList.remove('inverse-theme', 'paradox-theme');
+    SFX.setWorld(false);
+    SFX.setMode({ boss: false, paradox: false });
+
+    const meta = STAGE_META.find(m => m.id === stageId) || STAGE_META[3];
+    elStagePill.textContent = `${meta.code} · ${meta.name}`;
+
+    elTitle.classList.add('hidden');
+    elHelp.classList.add('hidden');
+    elClear.classList.add('hidden');
+
+    if (enterArchitect) {
+      state.mode = 'architect';
+      state.archSnapshot = cloneLevelData(state.level);
+      elArchBar.classList.remove('hidden');
+      elArchBtn.classList.add('active');
+      showToast('🛠 造物工坊已开启：绘制后按 [TAB] 立即试玩！', 3.0);
+    } else {
+      state.mode = 'playing';
+      elArchBar.classList.add('hidden');
+      elArchBtn.classList.remove('active');
+      showToast(`WORLD ${meta.code} · ${meta.name} — ${meta.sub}`, 2.8);
+    }
+    syncHUD();
+  }
+
+  // ==================== COLLISION HELPERS ====================
+  function isTileSolid(col, row, isInverse) {
+    const lv = state.level;
+    if (col < 0 || col >= lv.cols) return true;
+    if (state.arenaLocked && lv.arenaMinCol !== undefined && col < lv.arenaMinCol) return true;
+    if (row < 0) return false;
+    if (row >= GRID_ROWS) return false;
+
+    const t = lv.grid[row][col];
+    if (
+      t === TILE.GROUND || t === TILE.BRICK || t === TILE.QBLOCK_COIN ||
+      t === TILE.QBLOCK_MUSH || t === TILE.USED || t === TILE.CASTLE_STONE ||
+      t === TILE.PIPE_TL || t === TILE.PIPE_TR || t === TILE.PIPE_BL ||
+      t === TILE.PIPE_BR || t === TILE.SPRING
+    ) return true;
+    if (t === TILE.SOLAR_BLOCK) return !isInverse;
+    if (t === TILE.INVERSE_BLOCK) return isInverse;
+    if (t === TILE.GATE) return !state.gateOpen;
+
+    // INNOVATION: Uncollected Coins solidify into Golden Platforms in Inverse World!
+    if (isInverse && state.coinGrid) {
+      const cIdx = state.coinGrid[row][col];
+      if (cIdx >= 0 && !lv.coins[cIdx].collected) return true;
+    }
+    return false;
+  }
+
+  function overlapsSolid(x, y, w, h, isInverse) {
+    const c1 = Math.floor((x + 1) / T);
+    const c2 = Math.floor((x + w - 1) / T);
+    const r1 = Math.floor((y + 1) / T);
+    const r2 = Math.floor((y + h - 1) / T);
+    for (let r = r1; r <= r2; r++) {
+      for (let c = c1; c <= c2; c++) {
+        if (isTileSolid(c, r, isInverse)) return true;
+      }
+    }
+    return false;
+  }
+
+  function aabb(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  // ==================== PARTICLES & FLOATING TEXT ====================
+  function spawnBurst(x, y, color, count = 12, speed = 220) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+      const spd = speed * (0.45 + Math.random() * 0.75);
+      state.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 45,
+        size: 3 + Math.random() * 4,
+        color,
+        life: 0.35 + Math.random() * 0.35,
+        maxLife: 0.7,
+        gravity: 480
+      });
+    }
+  }
+
+  function spawnPopup(x, y, text, color = '#ffcf40') {
+    state.popups.push({ x, y, text, color, life: 0.95, vy: -58 });
+  }
+
+  // ==================== WORLD FLIP (SOLAR <-> INVERSE) ====================
+  function toggleWorld(forced = false) {
+    if (state.mode !== 'playing') return;
+    const p = state.player;
+    const nextInv = !state.isInverse;
+
+    // Anti-Crush Smart Phase Displacement!
+    if (overlapsSolid(p.x, p.y, p.w, p.h, nextInv)) {
+      let resolved = false;
+      // 1) Try popping upward onto newly materialized coin bridge / phase tile (up to 44px)
+      for (let dy = 2; dy <= 44; dy += 2) {
+        if (!overlapsSolid(p.x, p.y - dy, p.w, p.h, nextInv)) {
+          p.y -= dy;
+          p.vy = Math.min(p.vy, -120);
+          resolved = true;
+          break;
+        }
+      }
+      // 2) Try horizontal nudge (wider search if forced by Boss)
+      if (!resolved) {
+        const maxDx = forced ? 48 : 20;
+        for (let dx = 4; dx <= maxDx; dx += 4) {
+          if (!overlapsSolid(p.x - dx, p.y, p.w, p.h, nextInv)) { p.x -= dx; resolved = true; break; }
+          if (!overlapsSolid(p.x + dx, p.y, p.w, p.h, nextInv)) { p.x += dx; resolved = true; break; }
+        }
+      }
+      // 3) If forced by Boss, also search downward & diagonally so Mario is never embedded
+      if (!resolved && forced) {
+        for (let dy = 4; dy <= 56 && !resolved; dy += 4) {
+          if (!overlapsSolid(p.x, p.y + dy, p.w, p.h, nextInv)) { p.y += dy; resolved = true; break; }
+          for (let dx = 8; dx <= 48; dx += 8) {
+            if (!overlapsSolid(p.x - dx, p.y - dy, p.w, p.h, nextInv)) { p.x -= dx; p.y -= dy; resolved = true; break; }
+            if (!overlapsSolid(p.x + dx, p.y - dy, p.w, p.h, nextInv)) { p.x += dx; p.y -= dy; resolved = true; break; }
+            if (!overlapsSolid(p.x - dx, p.y + dy, p.w, p.h, nextInv)) { p.x -= dx; p.y += dy; resolved = true; break; }
+            if (!overlapsSolid(p.x + dx, p.y + dy, p.w, p.h, nextInv)) { p.x += dx; p.y += dy; resolved = true; break; }
+          }
+        }
+      }
+      if (!resolved && !forced) {
+        SFX.play('phaseReject');
+        state.shake = 5;
+        spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#ff4757', 10, 180);
+        spawnPopup(p.x + p.w / 2, p.y - 8, '相位受阻!', '#ff6b81');
+        return;
+      }
+    }
+
+    const prevInv = state.isInverse;
+    state.isInverse = nextInv;
+    state.stats.flips++;
+    state.hitstop = 0.028;
+    state.shake = 5.5;
+
+    state.shockwave = {
+      active: true,
+      originX: p.x + p.w / 2,
+      originY: p.y + p.h / 2,
+      radius: 18,
+      maxRadius: 1180,
+      prevInverse: prevInv
+    };
+
+    document.body.classList.toggle('inverse-theme', state.isInverse);
+    SFX.setWorld(state.isInverse);
+    SFX.play('flip', state.isInverse);
+    spawnBurst(p.x + p.w / 2, p.y + p.h / 2, state.isInverse ? '#22f3ff' : '#ffcf40', 18, 280);
+    syncHUD();
+  }
+
+  // ==================== CHRONO-ECHO (TIME CLONE) ====================
+  function triggerEcho() {
+    if (state.mode !== 'playing') return;
+    const p = state.player;
+    if (state.echoMode === 'recording') {
+      finishEchoRecording();
+    } else {
+      // Start new recording!
+      state.echoMode = 'recording';
+      state.echoTimer = 0;
+      state.echoFrames = [];
+      state.echoObj = null;
+      state.echoAnchor = { x: p.x, y: p.y, facing: p.facing, big: p.big };
+      SFX.play('echoStart');
+      spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#ff5e7e', 14, 210);
+      spawnPopup(p.x + p.w / 2, p.y - 12, '● 开始录制残影', '#ff8fa3');
+      syncHUD();
+    }
+  }
+
+  function finishEchoRecording() {
+    if (state.echoFrames.length < 5 || !state.echoAnchor) {
+      state.echoMode = 'idle';
+      state.echoFrames = [];
+      syncHUD();
+      return;
+    }
+    const p = state.player;
+    // Rewind trail particles from current Mario back to anchor!
+    for (let i = 0; i < 12; i++) {
+      const ratio = i / 12;
+      state.particles.push({
+        x: p.x + (state.echoAnchor.x - p.x) * ratio + p.w / 2,
+        y: p.y + (state.echoAnchor.y - p.y) * ratio + p.h / 2,
+        vx: (Math.random() - 0.5) * 60,
+        vy: (Math.random() - 0.5) * 60,
+        size: 5,
+        color: '#22f3ff',
+        life: 0.4, maxLife: 0.4, gravity: 0
+      });
+    }
+    // Snap Real Mario back to safe Anchor Point with anti-crush check!
+    p.x = state.echoAnchor.x;
+    p.y = state.echoAnchor.y;
+    if (overlapsSolid(p.x, p.y, p.w, p.h, state.isInverse)) {
+      let resolved = false;
+      for (let dy = 2; dy <= 56; dy += 2) {
+        if (!overlapsSolid(p.x, p.y - dy, p.w, p.h, state.isInverse)) { p.y -= dy; resolved = true; break; }
+      }
+      if (!resolved) {
+        for (let dx = 4; dx <= 48; dx += 4) {
+          if (!overlapsSolid(p.x - dx, p.y, p.w, p.h, state.isInverse)) { p.x -= dx; resolved = true; break; }
+          if (!overlapsSolid(p.x + dx, p.y, p.w, p.h, state.isInverse)) { p.x += dx; resolved = true; break; }
+        }
+      }
+      if (!resolved) {
+        for (let dy = 4; dy <= 56; dy += 4) {
+          if (!overlapsSolid(p.x, p.y + dy, p.w, p.h, state.isInverse)) { p.y += dy; resolved = true; break; }
+        }
+      }
+    }
+    p.vx = 0;
+    p.vy = 0;
+    p.facing = state.echoAnchor.facing;
+    p.scarf.forEach(s => { s.x = p.x + p.w / 2; s.y = p.y + 18; });
+
+    state.echoMode = 'playing';
+    state.echoPlayIdx = 0;
+    state.stats.echoes++;
+    const f0 = state.echoFrames[0];
+    state.echoObj = {
+      x: f0.x, y: f0.y, w: p.w, h: f0.big ? 52 : 42,
+      vx: f0.vx, vy: f0.vy, facing: f0.facing, onGround: f0.onGround, big: f0.big,
+      scaleX: 1, scaleY: 1,
+      scarf: Array.from({ length: 5 }, () => ({ x: f0.x + 12, y: f0.y + 18 }))
+    };
+    SFX.play('echoRelease');
+    spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#22f3ff', 18, 260);
+    spawnPopup(p.x + p.w / 2, p.y - 14, '◈ 残影已释放!', '#67e8f9');
+    syncHUD();
+  }
+
+  function clearEcho() {
+    if (state.echoMode !== 'idle') {
+      state.echoMode = 'idle';
+      state.echoObj = null;
+      state.echoFrames = [];
+      state.echoAnchor = null;
+      spawnPopup(state.player.x + 14, state.player.y - 10, '残影已消散', '#94a3b8');
+      syncHUD();
+    }
+  }
+
+  // ==================== BLOCK INTERACTIONS ====================
+  function hitBlockFromBelow(col, row, isBig) {
+    const lv = state.level;
+    if (row < 0 || row >= GRID_ROWS || col < 0 || col >= lv.cols) return;
+    const t = lv.grid[row][col];
+    const key = `${col},${row}`;
+    if (t === TILE.BRICK) {
+      if (isBig || state.paradoxTimer > 0) {
+        lv.grid[row][col] = TILE.EMPTY;
+        SFX.play('brickBreak');
+        state.score += 50;
+        state.shake = 4;
+        spawnBurst(col * T + T / 2, row * T + T / 2, state.isInverse ? '#c084fc' : '#d96b38', 14, 260);
+      } else {
+        SFX.play('bump');
+        state.bumpMap.set(key, { timer: 0.16 });
+      }
+    } else if (t === TILE.QBLOCK_COIN) {
+      lv.grid[row][col] = TILE.USED;
+      state.bumpMap.set(key, { timer: 0.18 });
+      state.coinsCollected++;
+      state.stageCoins++;
+      state.score += 100;
+      SFX.play('coin');
+      spawnBurst(col * T + T / 2, row * T, '#ffcf40', 10, 180);
+      spawnPopup(col * T + T / 2, row * T - 10, '+100', '#ffcf40');
+      syncHUD();
+    } else if (t === TILE.QBLOCK_MUSH) {
+      lv.grid[row][col] = TILE.USED;
+      state.bumpMap.set(key, { timer: 0.18 });
+      SFX.play('powerup');
+      state.powerups.push({
+        x: col * T + 4, y: (row - 1) * T + 4, w: 32, h: 34,
+        vx: 105, vy: -180, alive: true
+      });
+      spawnBurst(col * T + T / 2, row * T, '#ff6b81', 12, 190);
+    } else if (t === TILE.USED || t === TILE.SOLAR_BLOCK || t === TILE.INVERSE_BLOCK) {
+      SFX.play('bump');
+      state.bumpMap.set(key, { timer: 0.12 });
+    }
+  }
+
+  // ==================== DAMAGE & RESPAWN ====================
+  function hurtPlayer(instantFall = false) {
+    const p = state.player;
+    if (!instantFall && p.invuln > 0) return;
+    SFX.play('hurt');
+    state.shake = 9;
+    state.hitstop = 0.05;
+
+    if (!instantFall && p.big) {
+      p.big = false;
+      p.y += 10;
+      p.h = 42;
+      p.invuln = 1.6;
+      spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#ffcf40', 16, 240);
+      spawnPopup(p.x + p.w / 2, p.y - 10, '变回小马里奥!', '#fbbf24');
+      syncHUD();
+      return;
+    }
+
+    p.hp--;
+    spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#ff4757', 20, 280);
+    const resetBossArena = () => {
+      const b = state.level.boss;
+      if (b && b.alive) {
+        state.arenaLocked = false;
+        b.active = false;
+        b.hp = b.maxHp;
+        b.shielded = true;
+        b.shieldHits = 0;
+        b.stunned = 0;
+        b.hurtFlash = 0;
+        b.x = 66 * T;
+        b.y = 12 * T - b.h;
+        b.vx = -95;
+        b.vy = 0;
+        b.facing = -1;
+        b.fireTimer = 1.8;
+        b.jumpTimer = 4.2;
+        b.flipTimer = 7.5;
+        state.fireballs = [];
+        state.bossLaserAnim = 0;
+        SFX.setMode({ boss: false, paradox: state.paradoxTimer > 0 });
+      }
+    };
+    if (p.hp <= 0) {
+      // Respawn cleanly at checkpoint or stage start with full HP!
+      p.hp = p.maxHp;
+      p.big = false;
+      p.h = 42;
+      p.x = p.respawnX;
+      p.y = p.respawnY;
+      p.vx = 0; p.vy = 0;
+      p.invuln = 1.6;
+      resetBossArena();
+      if (state.isInverse) {
+        state.isInverse = false;
+        document.body.classList.remove('inverse-theme');
+        SFX.setWorld(false);
+      }
+      clearEcho();
+      showToast('↻ 已在最近检查点重生，继续挑战！', 2.0);
+    } else if (instantFall) {
+      p.x = p.respawnX;
+      p.y = p.respawnY;
+      p.vx = 0; p.vy = 0;
+      p.invuln = 1.6;
+      if (state.arenaLocked && state.level.arenaMinCol !== undefined && p.respawnX < state.level.arenaMinCol * T) {
+        resetBossArena();
+      }
+    } else {
+      p.vy = -420;
+      p.invuln = 1.5;
+    }
+    syncHUD();
+  }
+
+  // ==================== PARADOX PRISM MUTATION ====================
+  function activateParadox(prism) {
+    prism.collected = true;
+    state.paradoxTimer = 15.0;
+    state.paradoxPulseTimer = 1.0;
+    state.score += 1000;
+    state.shake = 10;
+    state.hitstop = 0.06;
+    SFX.play('paradoxStar');
+    SFX.setMode({ boss: state.arenaLocked, paradox: true });
+    document.body.classList.add('paradox-theme');
+    spawnBurst(prism.x + T / 2, prism.y + T / 2, '#e879f9', 32, 340);
+
+    if (prism.kind === 'astral') {
+      showToast('★ 奇观异变：【星轨漫步】低重力开启 + 彩虹星币阶梯降临！', 4.0);
+      // Spawn soaring rainbow staircase of coins straight toward flagpole!
+      const lv = state.level;
+      for (let i = 0; i < 14; i++) {
+        const col = Math.min(lv.cols - 6, Math.floor(prism.x / T) + 2 + i);
+        const row = Math.max(2, 6 - Math.floor(i / 4) + (i % 2));
+        if (lv.grid[row][col] === TILE.EMPTY && state.coinGrid[row][col] === -1) {
+          lv.coins.push({ x: col * T, y: row * T, col, row, quantum: true, collected: false, regenTimer: 0 });
+        }
+      }
+      rebuildSpatialCaches();
+    } else {
+      showToast('★ 奇观异变：【量子共振】极速冲刺 + 节拍冲击波粉碎沿途敌人！', 4.0);
+    }
+    syncHUD();
+  }
+
+  // ==================== STAGE CLEAR / VICTORY ====================
+  function triggerStageClear(bonus = 500) {
+    if (state.mode === 'clear') return;
+    state.mode = 'clear';
+    state.score += bonus;
+    SFX.play('victory');
+    SFX.setMode({ boss: false, paradox: false });
+    document.body.classList.remove('paradox-theme');
+
+    const t = state.stageTime;
+    const rank = (t < 42 && state.stageCoins >= 8) ? 'S+' : (t < 65 ? 'S' : (t < 95 ? 'A' : 'B'));
+    const isFinal = state.selectedStage === 2;
+
+    document.getElementById('clearBadge').textContent = isFinal ? '★ GRAND PARADOX VICTORY ★' : 'STAGE CLEAR!';
+    document.getElementById('clearRank').textContent = rank;
+    document.getElementById('clearTitle').textContent = isFinal ? '因果王冠加冕 · 全通关！' : '次元关卡征服！';
+    document.getElementById('clearSub').textContent = isFinal
+      ? '你以双界折叠与时光残影击败了量子酷霸王 ∞！试试去【造物工坊】设计自己的悖论关卡吧！'
+      : `完美驾驭双界因果与时间分身，获得终点奖励 +${bonus} 分！`;
+    document.getElementById('statTime').textContent = `${t.toFixed(1)}s`;
+    document.getElementById('statCoins').textContent = `${state.stageCoins}`;
+    document.getElementById('statFlips').textContent = `${state.stats.flips}`;
+    document.getElementById('statEchoes').textContent = `${state.stats.echoes}`;
+
+    const nextBtn = document.getElementById('nextStageBtn');
+    if (state.selectedStage === 'sandbox') {
+      nextBtn.textContent = '返回工坊编辑';
+    } else if (isFinal) {
+      nextBtn.textContent = '进入造物工坊 🛠';
+    } else {
+      nextBtn.textContent = `下一关 (${STAGE_META[state.selectedStage + 1].code}) ▶`;
+    }
+    elClear.classList.remove('hidden');
+    syncHUD();
+  }
+
+  // ==================== MAIN FIXED-TIMESTEP UPDATE (60Hz) ====================
+  function updatePhysics(dt) {
+    state.time += dt;
+
+    if (state.toastTimer > 0) {
+      state.toastTimer -= dt;
+      if (state.toastTimer <= 0) elToast.classList.remove('show');
+    }
+
+    // Title screen animated split-world background demo
+    if (state.mode === 'title') {
+      state.demoX += 115 * dt;
+      if (state.demoX > CANVAS_W + 60) state.demoX = -40;
+      if (Math.sin(state.time * 2.7) > 0.92 && state.demoY >= 432) state.demoVy = -580;
+      state.demoVy += 1700 * dt;
+      state.demoY = Math.min(432, state.demoY + state.demoVy * dt);
+      return;
+    }
+
+    if (state.mode === 'architect') {
+      if (keys.left) state.camX = Math.max(0, state.camX - 520 * dt);
+      if (keys.right) state.camX = Math.min(Math.max(0, state.level.cols * T - CANVAS_W), state.camX + 520 * dt);
+      return;
+    }
+
+    if (state.mode !== 'playing') return;
+
+    // Shockwave expansion runs smoothly even during brief hitstop!
+    if (state.shockwave.active) {
+      state.shockwave.radius += 2850 * dt;
+      if (state.shockwave.radius >= state.shockwave.maxRadius) {
+        state.shockwave.active = false;
+      }
+    }
+
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - 34 * dt);
+    if (state.hitstop > 0) {
+      state.hitstop -= dt;
+      return;
+    }
+
+    state.stageTime += dt;
+    const lv = state.level;
+    const p = state.player;
+    const inv = state.isInverse;
+
+    // Paradox Overdrive Timer
+    if (state.paradoxTimer > 0) {
+      state.paradoxTimer -= dt;
+      if (lv.prism && lv.prism.kind === 'overdrive') {
+        state.paradoxPulseTimer -= dt;
+        if (state.paradoxPulseTimer <= 0) {
+          state.paradoxPulseTimer = 1.25;
+          spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#e879f9', 16, 280);
+          // Blast nearby walking enemies into coins!
+          for (const e of lv.enemies) {
+            if (!e.alive) continue;
+            if (Math.hypot(e.x - p.x, e.y - p.y) < 190) {
+              e.alive = false;
+              state.coinsCollected += 2;
+              state.stageCoins += 2;
+              state.score += 300;
+              spawnBurst(e.x + 17, e.y + 18, '#ffcf40', 14, 240);
+              spawnPopup(e.x + 17, e.y, '⚡共振+300', '#e879f9');
+            }
+          }
+        }
+      }
+      if (state.paradoxTimer <= 0) {
+        document.body.classList.remove('paradox-theme');
+        SFX.setMode({ boss: state.arenaLocked, paradox: false });
+      }
+    }
+
+    // Update bump animation timers
+    for (const [k, v] of state.bumpMap.entries()) {
+      v.timer -= dt;
+      if (v.timer <= 0) state.bumpMap.delete(k);
+    }
+
+    // Update Quantum Coin regeneration timers (prevents softlocks!)
+    for (const c of lv.coins) {
+      if (c.collected && c.quantum && c.regenTimer > 0) {
+        c.regenTimer -= dt;
+        if (c.regenTimer <= 0) {
+          c.collected = false;
+          spawnBurst(c.x + T / 2, c.y + T / 2, '#38f3ff', 6, 110);
+        }
+      }
+    }
+
+    // ==================== 1. PLAYER MOVEMENT & MARIO PHYSICS ====================
+    if (p.invuln > 0) p.invuln -= dt;
+    if (jumpBufferTimer > 0) jumpBufferTimer -= dt;
+
+    const maxVx = state.paradoxTimer > 0 ? PHYS.PARADOX_VX : PHYS.MAX_VX;
+    const accel = p.onGround ? PHYS.ACCEL_GROUND : PHYS.ACCEL_AIR;
+    const fric = p.onGround ? PHYS.FRICTION_GROUND : PHYS.FRICTION_AIR;
+
+    if (keys.left && !keys.right) {
+      if (p.onGround && p.vx > 160 && Math.random() < 0.35) {
+        spawnBurst(p.x + p.w, p.y + p.h, '#e2e8f0', 2, 70);
+      }
+      p.vx = Math.max(-maxVx, p.vx - accel * dt);
+      p.facing = -1;
+    } else if (keys.right && !keys.left) {
+      if (p.onGround && p.vx < -160 && Math.random() < 0.35) {
+        spawnBurst(p.x, p.y + p.h, '#e2e8f0', 2, 70);
+      }
+      p.vx = Math.min(maxVx, p.vx + accel * dt);
+      p.facing = 1;
+    } else {
+      if (Math.abs(p.vx) <= fric * dt) p.vx = 0;
+      else p.vx -= Math.sign(p.vx) * fric * dt;
+    }
+
+    // Coyote time + Jump Buffer
+    if (p.onGround) p.coyote = PHYS.COYOTE_TIME;
+    else p.coyote = Math.max(0, p.coyote - dt);
+
+    if (jumpBufferTimer > 0 && p.coyote > 0) {
+      p.vy = PHYS.JUMP_V;
+      p.onGround = false;
+      p.coyote = 0;
+      jumpBufferTimer = 0;
+      p.scaleX = 0.82; p.scaleY = 1.24;
+      SFX.play('jump');
+      spawnBurst(p.x + p.w / 2, p.y + p.h, inv ? '#67e8f9' : '#ffffff', 6, 120);
+    }
+
+    // Variable jump height (early release trims apex smoothly!)
+    if (!keys.jump && p.vy < -220 && !p.inBeam) {
+      p.vy *= 0.86;
+    }
+
+    // Pipe Anti-Gravity Tractor Beams in Inverse World!
+    p.inBeam = false;
+    if (inv) {
+      for (const pt of state.pipeTops) {
+        const bx = pt.col * T + 2;
+        const bw = T * 2 - 4;
+        const bTop = Math.max(0, (pt.row - 6.2) * T);
+        const bBot = pt.row * T + 6;
+        if (p.x + p.w > bx && p.x < bx + bw && p.y + p.h > bTop && p.y < bBot) {
+          p.inBeam = true;
+          p.vy = Math.max(-420, p.vy - 3400 * dt);
+          p.onGround = false;
+          if (Math.random() < 0.4) {
+            state.particles.push({
+              x: bx + Math.random() * bw, y: p.y + p.h,
+              vx: (Math.random() - 0.5) * 30, vy: -180 - Math.random() * 140,
+              size: 3, color: '#67e8f9', life: 0.35, maxLife: 0.35, gravity: -60
+            });
+          }
+          break;
+        }
+      }
+    }
+
+    // Gravity
+    const grav = (state.paradoxTimer > 0 && lv.prism && lv.prism.kind === 'astral') ? PHYS.PARADOX_GRAVITY : PHYS.GRAVITY;
+    if (!p.inBeam) {
+      p.vy = Math.min(PHYS.MAX_FALL, p.vy + grav * dt);
+    }
+
+    // Move & Collide X
+    p.x += p.vx * dt;
+    if (p.vx > 0) {
+      const rightCol = Math.floor((p.x + p.w) / T);
+      const r1 = Math.floor((p.y + 4) / T);
+      const r2 = Math.floor((p.y + p.h - 4) / T);
+      for (let r = r1; r <= r2; r++) {
+        if (isTileSolid(rightCol, r, inv)) {
+          p.x = rightCol * T - p.w - 0.01;
+          p.vx = 0;
+          break;
+        }
+      }
+    } else if (p.vx < 0) {
+      const leftCol = Math.floor(p.x / T);
+      const r1 = Math.floor((p.y + 4) / T);
+      const r2 = Math.floor((p.y + p.h - 4) / T);
+      for (let r = r1; r <= r2; r++) {
+        if (isTileSolid(leftCol, r, inv)) {
+          p.x = (leftCol + 1) * T + 0.01;
+          p.vx = 0;
+          break;
+        }
+      }
+    }
+
+    // Move & Collide Y (with Mario Corner Forgiveness!)
+    const wasOnGround = p.onGround;
+    const prevBottom = p.y + p.h;
+    p.onGround = false;
+    p.y += p.vy * dt;
+
+    if (p.vy > 0) {
+      const botRow = Math.floor((p.y + p.h) / T);
+      const c1 = Math.floor((p.x + 3) / T);
+      const c2 = Math.floor((p.x + p.w - 3) / T);
+      for (let c = c1; c <= c2; c++) {
+        if (isTileSolid(c, botRow, inv)) {
+          p.y = botRow * T - p.h;
+          // Spring tile bounce!
+          if (botRow >= 0 && botRow < GRID_ROWS && lv.grid[botRow][c] === TILE.SPRING) {
+            p.vy = PHYS.SUPER_BOUNCE_V;
+            p.scaleX = 0.76; p.scaleY = 1.32;
+            SFX.play('superBounce');
+            spawnBurst(c * T + T / 2, botRow * T, '#ffcf40', 12, 220);
+          } else {
+            if (!wasOnGround && p.vy > 280) { p.scaleX = 1.2; p.scaleY = 0.82; }
+            p.vy = 0;
+            p.onGround = true;
+          }
+          break;
+        }
+      }
+    } else if (p.vy < 0) {
+      const topRow = Math.floor(p.y / T);
+      const c1 = Math.floor((p.x + 3) / T);
+      const c2 = Math.floor((p.x + p.w - 3) / T);
+      let hitLeft = isTileSolid(c1, topRow, inv);
+      let hitRight = isTileSolid(c2, topRow, inv);
+      // Corner nudge forgiveness if clipping just 6px of one corner!
+      if (hitLeft && !hitRight && (c1 + 1) * T - p.x <= 7) {
+        p.x = (c1 + 1) * T + 0.2;
+        hitLeft = false;
+      } else if (hitRight && !hitLeft && (p.x + p.w) - c2 * T <= 7) {
+        p.x = c2 * T - p.w - 0.2;
+        hitRight = false;
+      }
+      if (hitLeft || hitRight) {
+        p.y = (topRow + 1) * T + 0.01;
+        p.vy = 0;
+        const centerCol = Math.floor((p.x + p.w / 2) / T);
+        if (isTileSolid(centerCol, topRow, inv)) hitBlockFromBelow(centerCol, topRow, p.big);
+        else if (hitLeft) hitBlockFromBelow(c1, topRow, p.big);
+        else hitBlockFromBelow(c2, topRow, p.big);
+      }
+    }
+
+    // Springy squash & stretch return to (1,1)
+    p.scaleX += (1 - p.scaleX) * 14 * dt;
+    p.scaleY += (1 - p.scaleY) * 14 * dt;
+
+    // Update Mario's Chrono-Scarf Verlet trail
+    const neckX = p.x + p.w / 2 - p.facing * 5;
+    const neckY = p.y + (p.big ? 21 : 17);
+    p.scarf[0].x = neckX;
+    p.scarf[0].y = neckY;
+    for (let i = 1; i < p.scarf.length; i++) {
+      const prev = p.scarf[i - 1];
+      const cur = p.scarf[i];
+      cur.x += (-p.facing * 24 - p.vx * 0.14) * dt;
+      cur.y += (Math.sin(state.time * 12 + i) * 18) * dt;
+      const dx = cur.x - prev.x, dy = cur.y - prev.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const segLen = 5.5;
+      if (dist > segLen) {
+        cur.x = prev.x + (dx / dist) * segLen;
+        cur.y = prev.y + (dy / dist) * segLen;
+      }
+    }
+
+    // Afterimage trail during Paradox Overdrive
+    if (state.paradoxTimer > 0 && Math.abs(p.vx) > 120 && Math.floor(state.time * 60) % 3 === 0) {
+      state.afterimages.push({ x: p.x, y: p.y, w: p.w, h: p.h, facing: p.facing, big: p.big, life: 0.25 });
+    }
+    for (let i = state.afterimages.length - 1; i >= 0; i--) {
+      state.afterimages[i].life -= dt;
+      if (state.afterimages[i].life <= 0) state.afterimages.splice(i, 1);
+    }
+
+    // Pit Fall Check
+    if (p.y > CANVAS_H + 60) {
+      if (state.echoMode === 'recording' && state.echoAnchor) {
+        // Emergency Time Rewind Rescue!
+        showToast('⏱ 触发紧急时光回溯，安然返回锚点！', 2.0);
+        finishEchoRecording();
+      } else {
+        hurtPlayer(true);
+      }
+      return;
+    }
+
+    // ==================== 2. CHRONO-ECHO RECORD / PLAY & SELF-STOMP ====================
+    if (state.echoMode === 'recording') {
+      state.echoTimer += dt;
+      state.echoFrames.push({
+        x: p.x, y: p.y, vx: p.vx, vy: p.vy,
+        facing: p.facing, onGround: p.onGround, big: p.big
+      });
+      if (state.echoTimer >= PHYS.ECHO_MAX_TIME) {
+        finishEchoRecording();
+      }
+    } else if (state.echoMode === 'playing' && state.echoObj && state.echoFrames.length > 0) {
+      const f = state.echoFrames[state.echoPlayIdx];
+      state.echoPlayIdx = (state.echoPlayIdx + 1) % state.echoFrames.length;
+      const eo = state.echoObj;
+      eo.x = f.x; eo.y = f.y; eo.vx = f.vx; eo.vy = f.vy;
+      eo.facing = f.facing; eo.onGround = f.onGround; eo.big = f.big;
+      eo.h = f.big ? 52 : 42;
+      eo.scaleX += (1 - eo.scaleX) * 14 * dt;
+      eo.scaleY += (1 - eo.scaleY) * 14 * dt;
+      // Echo scarf
+      eo.scarf[0].x = eo.x + eo.w / 2 - eo.facing * 5;
+      eo.scarf[0].y = eo.y + 17;
+      for (let i = 1; i < eo.scarf.length; i++) {
+        const prev = eo.scarf[i - 1], cur = eo.scarf[i];
+        const dx = cur.x - prev.x, dy = cur.y - prev.y, d = Math.hypot(dx, dy) || 1;
+        if (d > 5.5) { cur.x = prev.x + (dx / d) * 5.5; cur.y = prev.y + (dy / d) * 5.5; }
+      }
+
+      // SELF-STOMP SUPER BOOST on your own Echo's Head!!
+      if (p.vy > 0 && prevBottom <= eo.y + 18 && aabb(p, { x: eo.x - 4, y: eo.y - 4, w: eo.w + 8, h: 20 })) {
+        p.y = eo.y - p.h;
+        p.vy = PHYS.SUPER_BOUNCE_V;
+        p.onGround = false;
+        p.scaleX = 0.78; p.scaleY = 1.3;
+        eo.scaleX = 1.3; eo.scaleY = 0.72;
+        SFX.play('echoStomp');
+        state.hitstop = 0.025;
+        spawnBurst(eo.x + eo.w / 2, eo.y, '#22f3ff', 16, 260);
+        spawnPopup(eo.x + eo.w / 2, eo.y - 16, '踩影超高跳!!', '#67e8f9');
+      }
+    }
+
+    // ==================== 3. HAZARDS, SWITCHES, COINS, CHECKPOINT, PRISM, GOAL ====================
+    // Check switches (can be pressed by Real Mario OR Echo Mario!)
+    let anySwitch = false, bSwL = false, bSwR = false;
+    const actors = state.echoMode === 'playing' && state.echoObj ? [p, state.echoObj] : [p];
+    for (const act of actors) {
+      const c1 = Math.floor((act.x + 2) / T);
+      const c2 = Math.floor((act.x + act.w - 2) / T);
+      const r1 = Math.floor((act.y + 4) / T);
+      const r2 = Math.floor((act.y + act.h - 1) / T);
+      for (let r = r1; r <= r2; r++) {
+        if (r < 0 || r >= GRID_ROWS) continue;
+        for (let c = c1; c <= c2; c++) {
+          if (c < 0 || c >= lv.cols) continue;
+          const tile = lv.grid[r][c];
+          if (tile === TILE.SWITCH) anySwitch = true;
+          if (tile === TILE.BOSS_SWITCH_L) bSwL = true;
+          if (tile === TILE.BOSS_SWITCH_R) bSwR = true;
+          // Player-only hazards
+          if (act === p) {
+            if (tile === TILE.LAVA) hurtPlayer(false);
+            if (tile === TILE.SPIKE && !inv) hurtPlayer(false); // Harmless in Inverse World!
+          }
+        }
+      }
+    }
+    if (anySwitch !== state.gateOpen) {
+      state.gateOpen = anySwitch;
+      if (anySwitch) {
+        SFX.play('switch');
+        spawnPopup(p.x + 14, p.y - 14, '⚡ 激光门已开启!', '#4ade80');
+      } else if (overlapsSolid(p.x, p.y, p.w, p.h, inv)) {
+        // Eject Mario cleanly if the laser gate closes while he is standing inside it
+        let ejected = false;
+        for (let dx = 4; dx <= 48; dx += 4) {
+          if (!overlapsSolid(p.x - dx, p.y, p.w, p.h, inv)) { p.x -= dx; ejected = true; break; }
+          if (!overlapsSolid(p.x + dx, p.y, p.w, p.h, inv)) { p.x += dx; ejected = true; break; }
+        }
+        if (!ejected) {
+          for (let dy = 4; dy <= 48; dy += 4) {
+            if (!overlapsSolid(p.x, p.y - dy, p.w, p.h, inv)) { p.y -= dy; break; }
+          }
+        }
+      }
+    }
+    if ((bSwL && !state.bossSwitchL) || (bSwR && !state.bossSwitchR)) SFX.play('switch');
+    state.bossSwitchL = bSwL;
+    state.bossSwitchR = bSwR;
+
+    // Collect Coins (ONLY collect in Solar World! In Inverse World they are solid gold bridges!)
+    if (!inv) {
+      for (const c of lv.coins) {
+        if (c.collected) continue;
+        if (aabb(p, { x: c.x + 6, y: c.y + 6, w: T - 12, h: T - 12 })) {
+          c.collected = true;
+          if (c.quantum) c.regenTimer = 3.5; // Auto-regenerates so bridges can NEVER softlock!
+          state.coinsCollected++;
+          state.stageCoins++;
+          state.score += 100;
+          SFX.play('coin');
+          spawnBurst(c.x + T / 2, c.y + T / 2, '#ffcf40', 8, 150);
+          syncHUD();
+        }
+      }
+    }
+
+    // Powerups (Super Mushroom)
+    for (const pw of state.powerups) {
+      if (!pw.alive) continue;
+      pw.vy = Math.min(PHYS.MAX_FALL, pw.vy + PHYS.GRAVITY * dt);
+      pw.x += pw.vx * dt;
+      const edgeCol = Math.floor((pw.vx > 0 ? pw.x + pw.w : pw.x) / T);
+      if (isTileSolid(edgeCol, Math.floor((pw.y + pw.h / 2) / T), inv)) pw.vx *= -1;
+      pw.y += pw.vy * dt;
+      const bRow = Math.floor((pw.y + pw.h) / T);
+      if (isTileSolid(Math.floor((pw.x + pw.w / 2) / T), bRow, inv)) {
+        pw.y = bRow * T - pw.h;
+        pw.vy = 0;
+      }
+      if (aabb(p, pw)) {
+        pw.alive = false;
+        state.score += 500;
+        if (!p.big) {
+          p.big = true;
+          p.y -= 10;
+          p.h = 52;
+        }
+        p.hp = Math.min(p.maxHp, p.hp + 1);
+        SFX.play('powerup');
+        spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#ff6b81', 18, 250);
+        spawnPopup(p.x + p.w / 2, p.y - 12, '🍄 SUPER MARIO!', '#ffcf40');
+        syncHUD();
+      }
+    }
+
+    // Checkpoint
+    if (lv.checkpoint && !lv.checkpoint.activated) {
+      const cx = lv.checkpoint.col * T;
+      if (Math.abs(p.x - cx) < 36 && Math.abs(p.y - lv.checkpoint.row * T) < 90) {
+        lv.checkpoint.activated = true;
+        p.respawnX = cx;
+        p.respawnY = (lv.checkpoint.row - 1) * T;
+        SFX.play('powerup');
+        spawnBurst(cx + 20, lv.checkpoint.row * T, '#4ade80', 16, 220);
+        spawnPopup(cx + 20, lv.checkpoint.row * T - 24, '✓ 检查点已保存', '#4ade80');
+      }
+    }
+
+    // Paradox Prism
+    if (lv.prism && !lv.prism.collected) {
+      if (aabb(p, { x: lv.prism.x, y: lv.prism.y, w: T, h: T })) {
+        activateParadox(lv.prism);
+      }
+    }
+
+    // ==================== 4. ENEMIES (GOOMBA JELLY & KOOPA STASIS SHELL!) ====================
+    for (const e of lv.enemies) {
+      if (!e.alive) {
+        // Optional Koopa respawn in puzzle sections so shell vaults never softlock!
+        if (e.respawn) {
+          e.respawnTimer = (e.respawnTimer || 3.2) - dt;
+          if (e.respawnTimer <= 0) {
+            e.alive = true;
+            e.shell = false; e.sliding = false;
+            e.x = e.spawnCol * T + 3; e.y = e.spawnRow * T + 4;
+            e.vx = -66; e.vy = 0;
+            e.respawnTimer = 3.2;
+            spawnBurst(e.x + 17, e.y + 18, '#4ade80', 10, 150);
+          }
+        }
+        continue;
+      }
+
+      // INNOVATION: Sliding Koopa Shell FREEZES IN MID-AIR STASIS in Inverse World!
+      const isFrozenShell = (e.type === 'koopa' && e.shell && e.sliding && inv);
+
+      if (!isFrozenShell) {
+        e.vy = Math.min(PHYS.MAX_FALL, e.vy + PHYS.GRAVITY * dt);
+        e.x += e.vx * dt;
+
+        // Horizontal wall / brick collision
+        const hitCol = Math.floor((e.vx > 0 ? e.x + e.w : e.x) / T);
+        const midRow = Math.floor((e.y + e.h * 0.5) / T);
+        if (e.vx !== 0 && isTileSolid(hitCol, midRow, inv)) {
+          // Sliding Koopa shell smashes BRICKS!
+          if (e.shell && e.sliding && midRow >= 0 && midRow < GRID_ROWS && lv.grid[midRow][hitCol] === TILE.BRICK) {
+            lv.grid[midRow][hitCol] = TILE.EMPTY;
+            SFX.play('brickBreak');
+            state.score += 100;
+            spawnBurst(hitCol * T + T / 2, midRow * T + T / 2, '#d96b38', 12, 230);
+          } else {
+            e.vx *= -1;
+          }
+        }
+
+        // Edge patrol turnaround for walking Goombas (not sliding shells)
+        if (!e.shell) {
+          const lookCol = Math.floor((e.vx > 0 ? e.x + e.w + 4 : e.x - 4) / T);
+          const belowRow = Math.floor((e.y + e.h + 4) / T);
+          if (belowRow < GRID_ROWS && !isTileSolid(lookCol, belowRow, inv)) {
+            e.vx *= -1;
+          }
+        }
+
+        e.y += e.vy * dt;
+        const bRow = Math.floor((e.y + e.h) / T);
+        if (isTileSolid(Math.floor((e.x + e.w / 2) / T), bRow, inv)) {
+          e.y = bRow * T - e.h;
+          e.vy = 0;
+        }
+        if (e.y > CANVAS_H + 80) {
+          e.alive = false;
+          continue;
+        }
+      }
+
+      // Sliding shell kills other enemies!
+      if (e.shell && e.sliding && !isFrozenShell) {
+        for (const other of lv.enemies) {
+          if (other !== e && other.alive && aabb(e, other)) {
+            other.alive = false;
+            state.score += 200;
+            SFX.play('stomp');
+            spawnBurst(other.x + 17, other.y + 18, '#ffcf40', 12, 200);
+          }
+        }
+      }
+
+      // Echo interacting with enemies (Echo can kick resting shells or stomp Goombas!)
+      if (state.echoMode === 'playing' && state.echoObj && aabb(state.echoObj, e)) {
+        if (e.type === 'koopa' && !e.sliding) {
+          e.shell = true;
+          e.sliding = true;
+          e.vx = state.echoObj.facing * 360;
+          e.h = 26;
+          SFX.play('stomp');
+        }
+      }
+
+      // Player <-> Enemy interaction
+      if (aabb(p, e)) {
+        // CASE A: Frozen Stasis Shell in Inverse World -> Acts as SOLID AIR PLATFORM!
+        if (isFrozenShell) {
+          if (p.vy >= 0 && prevBottom <= e.y + 18) {
+            p.y = e.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+          }
+          continue;
+        }
+
+        // CASE B: Goomba in Inverse World -> CYAN JELLY TRAMPOLINE! (Never hurts Mario!)
+        if (e.type === 'goomba' && inv) {
+          p.y = Math.min(p.y, e.y - p.h + 4);
+          p.vy = PHYS.SUPER_BOUNCE_V;
+          p.onGround = false;
+          p.scaleX = 0.76; p.scaleY = 1.32;
+          SFX.play('superBounce');
+          spawnBurst(e.x + e.w / 2, e.y, '#67e8f9', 16, 260);
+          spawnPopup(e.x + e.w / 2, e.y - 12, '果冻超弹!!', '#67e8f9');
+          continue;
+        }
+
+        // CASE C: Classic Stomp from above
+        if (p.vy > 0 && prevBottom <= e.y + 20) {
+          p.y = e.y - p.h;
+          p.vy = keys.jump ? PHYS.JUMP_V * 0.92 : PHYS.STOMP_BOUNCE_V;
+          p.scaleX = 1.2; p.scaleY = 0.8;
+          state.hitstop = 0.03;
+          state.stats.stomps++;
+          SFX.play('stomp');
+          if (e.type === 'goomba') {
+            e.alive = false;
+            state.score += 200;
+            spawnBurst(e.x + e.w / 2, e.y + e.h / 2, '#c2703e', 14, 210);
+            spawnPopup(e.x + e.w / 2, e.y - 8, '+200', '#ffcf40');
+          } else if (e.type === 'koopa') {
+            if (!e.shell) {
+              e.shell = true;
+              e.sliding = false;
+              e.vx = 0;
+              e.y += 10;
+              e.h = 26;
+              spawnPopup(e.x + 16, e.y - 8, '已缩壳! 碰它踢飞', '#86efac');
+            } else if (!e.sliding) {
+              e.sliding = true;
+              e.vx = (p.x + p.w / 2 < e.x + e.w / 2 ? 1 : -1) * 370;
+              spawnPopup(e.x + 16, e.y - 10, '踢飞! [SHIFT]定格', '#22f3ff');
+            } else {
+              e.sliding = false;
+              e.vx = 0;
+            }
+          }
+          syncHUD();
+        } else if (e.type === 'koopa' && e.shell && !e.sliding) {
+          // Kick stationary shell sideways!
+          e.sliding = true;
+          e.vx = (p.x + p.w / 2 < e.x + e.w / 2 ? 1 : -1) * 370;
+          p.x += (e.vx > 0 ? -8 : 8);
+          SFX.play('stomp');
+          spawnPopup(e.x + 16, e.y - 10, '⚡ 龟壳发射!', '#4ade80');
+        } else {
+          hurtPlayer(false);
+        }
+      }
+    }
+
+    // ==================== 5. BOSS AI: MECHA-BOWSER ∞ ====================
+    const boss = lv.boss;
+    if (boss && boss.alive) {
+      if (!boss.active && p.x >= (lv.arenaMinCol + 0.8) * T) {
+        boss.active = true;
+        state.arenaLocked = true;
+        SFX.setMode({ boss: true, paradox: state.paradoxTimer > 0 });
+        showToast('⚠ 量子酷霸王 ∞ 苏醒！用残影同时踩双开关 或 逆界反弹蓝球破盾！', 4.2);
+      }
+
+      if (boss.active) {
+        if (boss.hurtFlash > 0) boss.hurtFlash -= dt;
+        if (state.bossLaserAnim > 0) state.bossLaserAnim -= dt;
+
+        // METHOD 1 TO BREAK SHIELD: Dual Switches pressed simultaneously (Mario + Echo)!
+        if (boss.shielded && state.bossSwitchL && state.bossSwitchR) {
+          boss.shielded = false;
+          boss.stunned = 5.2;
+          state.bossLaserAnim = 0.85;
+          state.shake = 12;
+          state.hitstop = 0.06;
+          SFX.play('bossHit');
+          spawnBurst(boss.x + boss.w / 2, boss.y + boss.h / 2, '#22f3ff', 30, 340);
+          spawnPopup(boss.x + boss.w / 2, boss.y - 24, '⚡ 双极过载！护盾击碎！', '#4ade80');
+          showToast('⚡ 护盾已破！快跳踩酷霸王头顶的核心！', 3.0);
+        }
+
+        if (boss.stunned > 0) {
+          boss.stunned -= dt;
+          boss.vx *= 0.88;
+          if (boss.stunned <= 0) {
+            boss.shielded = true;
+            boss.shieldHits = 0;
+            showToast('◈ 酷霸王量子护盾重新充能！', 2.0);
+          }
+        } else {
+          // Patrol & face Mario
+          boss.facing = (p.x + p.w / 2 < boss.x + boss.w / 2) ? -1 : 1;
+          const speed = boss.hp === 1 ? 155 : (boss.hp === 2 ? 125 : 95);
+          boss.vx = boss.facing * speed;
+
+          // Jump attack
+          boss.jumpTimer -= dt;
+          if (boss.jumpTimer <= 0 && boss.y + boss.h >= 12 * T - 2) {
+            boss.vy = -660;
+            boss.jumpTimer = boss.hp === 1 ? 2.6 : 4.0;
+          }
+
+          // Fireball volley (turns into Counterable Cyan Orbs in Inverse World!)
+          boss.fireTimer -= dt;
+          if (boss.fireTimer <= 0) {
+            const count = boss.hp === 1 ? 2 : 1;
+            for (let k = 0; k < count; k++) {
+              const bx = boss.x + (boss.facing > 0 ? boss.w : 0);
+              const by = boss.y + 32;
+              const dx = (p.x + p.w / 2) - bx;
+              const dy = (p.y + p.h / 2) - by - k * 55;
+              const len = Math.hypot(dx, dy) || 1;
+              const spd = boss.hp === 1 ? 265 : 230;
+              state.fireballs.push({
+                x: bx, y: by, r: 12,
+                vx: (dx / len) * spd, vy: (dy / len) * spd,
+                alive: true, reflected: false, life: 5.5
+              });
+            }
+            boss.fireTimer = boss.hp === 1 ? 1.55 : 2.1;
+          }
+
+          // Phase 2+: Boss periodically forces a World Flip!
+          if (boss.hp <= 2) {
+            boss.flipTimer -= dt;
+            if (boss.flipTimer <= 0) {
+              boss.flipTimer = boss.hp === 1 ? 5.8 : 7.5;
+              showToast('⚠ 酷霸王强行扭曲了维度！！', 1.8);
+              toggleWorld(true);
+            }
+          }
+        }
+
+        // Boss physics inside arena
+        boss.vy = Math.min(PHYS.MAX_FALL, boss.vy + PHYS.GRAVITY * dt);
+        boss.x += boss.vx * dt;
+        boss.x = Math.max(53.2 * T, Math.min(70.5 * T - boss.w, boss.x));
+        boss.y += boss.vy * dt;
+        if (boss.y + boss.h > 12 * T) {
+          boss.y = 12 * T - boss.h;
+          boss.vy = 0;
+        }
+
+        // Player <-> Boss collision
+        if (aabb(p, boss)) {
+          if (!boss.shielded && boss.stunned > 0 && p.vy > 0 && prevBottom <= boss.y + 28) {
+            // CORE HIT!!
+            p.vy = -780;
+            damageBoss();
+          } else {
+            hurtPlayer(false);
+          }
+        }
+      }
+    }
+
+    // Update Fireballs & Inverse Counter-Reflection!
+    for (let i = state.fireballs.length - 1; i >= 0; i--) {
+      const f = state.fireballs[i];
+      if (!f.alive) { state.fireballs.splice(i, 1); continue; }
+      f.life -= dt;
+      if (f.life <= 0) { f.alive = false; continue; }
+
+      if (f.reflected && boss && boss.alive) {
+        // Homing straight back into Mecha-Bowser!
+        const tx = boss.x + boss.w / 2, ty = boss.y + boss.h / 2;
+        const dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy) || 1;
+        f.vx = (dx / d) * 520;
+        f.vy = (dy / d) * 520;
+      }
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+
+      // Player hits fireball
+      const fbBox = { x: f.x - f.r, y: f.y - f.r, w: f.r * 2, h: f.r * 2 };
+      if (!f.reflected && aabb(p, fbBox)) {
+        if (inv) {
+          // INNOVATION: In Inverse World, fireballs are Blue Energy Orbs you can REFLECT BACK!
+          f.reflected = true;
+          f.life = 3.0;
+          p.vy = Math.min(p.vy, -460);
+          SFX.play('echoStomp');
+          state.hitstop = 0.03;
+          spawnBurst(f.x, f.y, '#22f3ff', 14, 240);
+          spawnPopup(f.x, f.y - 12, '⚡ 逆界反击!!', '#67e8f9');
+        } else {
+          f.alive = false;
+          hurtPlayer(false);
+        }
+      }
+
+      // Reflected orb impacts Mecha-Bowser!
+      if (f.reflected && boss && boss.alive && aabb(boss, fbBox)) {
+        f.alive = false;
+        state.shake = 10;
+        SFX.play('bossHit');
+        spawnBurst(f.x, f.y, '#4ade80', 22, 300);
+        if (boss.shielded) {
+          boss.shieldHits++;
+          if (boss.shieldHits >= 2) {
+            boss.shielded = false;
+            boss.stunned = 5.0;
+            spawnPopup(boss.x + boss.w / 2, boss.y - 20, '⚡ 护盾击碎！快踩头！', '#4ade80');
+          } else {
+            spawnPopup(boss.x + boss.w / 2, boss.y - 20, '护盾裂纹 1/2!', '#67e8f9');
+          }
+        } else {
+          damageBoss();
+        }
+      }
+    }
+
+    // ==================== 6. GOAL (FLAGPOLE OR CROWN OF PARADOX) ====================
+    if (lv.goal && lv.goal.unlocked) {
+      const gx = lv.goal.col * T;
+      const goalBox = lv.goal.kind === 'crown'
+        ? { x: gx - 8, y: (lv.goal.baseRow - 1) * T, w: T + 16, h: T * 2 }
+        : { x: gx + 10, y: (lv.goal.baseRow - 7) * T, w: 22, h: T * 8 };
+      if (aabb(p, goalBox)) {
+        const heightBonus = lv.goal.kind === 'crown' ? 2000 : Math.max(200, Math.round((lv.goal.baseRow * T - p.y) * 4));
+        triggerStageClear(heightBonus);
+        return;
+      }
+    }
+
+    // ==================== 7. CAMERA & PARTICLES ====================
+    let targetCamX = p.x - CANVAS_W * 0.36;
+    if (state.arenaLocked && lv.arenaMinCol !== undefined) {
+      targetCamX = lv.arenaMinCol * T;
+    } else {
+      targetCamX = Math.max(0, Math.min(Math.max(0, lv.cols * T - CANVAS_W), targetCamX));
+    }
+    state.camX += (targetCamX - state.camX) * Math.min(1, 9 * dt);
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.life -= dt;
+      if (pt.life <= 0) { state.particles.splice(i, 1); continue; }
+      pt.vy += pt.gravity * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+    }
+
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pp = state.popups[i];
+      pp.life -= dt;
+      if (pp.life <= 0) { state.popups.splice(i, 1); continue; }
+      pp.y += pp.vy * dt;
+    }
+
+    // Live Echo Bar UI update while recording
+    if (state.echoMode === 'recording') {
+      const pct = Math.max(0, 100 * (1 - state.echoTimer / PHYS.ECHO_MAX_TIME));
+      elEchoBar.style.width = `${pct}%`;
+      elEchoText.textContent = `● 录制 ${(PHYS.ECHO_MAX_TIME - state.echoTimer).toFixed(1)}s`;
+    }
+  }
+
+  function damageBoss() {
+    const boss = state.level.boss;
+    if (!boss || !boss.alive) return;
+    boss.hp--;
+    boss.hurtFlash = 0.7;
+    state.score += 1000;
+    state.shake = 14;
+    state.hitstop = 0.08;
+    SFX.play('bossHit');
+    spawnBurst(boss.x + boss.w / 2, boss.y + boss.h / 2, '#ffcf40', 34, 360);
+
+    if (boss.hp <= 0) {
+      boss.alive = false;
+      state.fireballs = [];
+      state.level.goal.unlocked = true;
+      showToast('🏆 量子酷霸王 ∞ 已击破！快去摘取【因果王冠】！', 4.5);
+      for (let i = 0; i < 4; i++) {
+        spawnBurst(boss.x + Math.random() * boss.w, boss.y + Math.random() * boss.h, ['#ffcf40', '#22f3ff', '#e879f9', '#ff4757'][i], 24, 380);
+      }
+    } else {
+      boss.stunned = 0;
+      boss.shielded = true;
+      boss.shieldHits = 0;
+      spawnPopup(boss.x + boss.w / 2, boss.y - 24, `核心受损！剩余 ${boss.hp} HP`, '#ffcf40');
+      if (boss.hp === 2) showToast('⚡ 相位二开启：酷霸王将周期性扭曲双界！', 3.0);
+      if (boss.hp === 1) showToast('🔥 最终相位：双倍火球与高跃冲击！', 3.0);
+    }
+    syncHUD();
+  }
+
+  // ==================== MASTER RENDERER (WITH RADIAL DUAL-WORLD SHOCKWAVE!) ====================
+  function renderWorldLayer(targetCtx, worldInv) {
+    const lv = state.level;
+    const camX = state.camX;
+    const time = state.time;
+
+    Render.drawSky(targetCtx, camX, time, worldInv, state.paradoxTimer);
+
+    targetCtx.save();
+    targetCtx.translate(-Math.round(camX), 0);
+
+    // 1. Inverse Pipe Anti-Gravity Beams (drawn behind pipes & Mario)
+    if (worldInv) {
+      for (const pt of state.pipeTops) {
+        if (pt.col * T + T * 2 < camX - 40 || pt.col * T > camX + CANVAS_W + 40) continue;
+        Render.drawPipeBeam(targetCtx, pt.col, pt.row, time);
+      }
+    }
+
+    // 2. Visible Tile Grid
+    const startCol = Math.max(0, Math.floor(camX / T) - 1);
+    const endCol = Math.min(lv.cols - 1, Math.ceil((camX + CANVAS_W) / T) + 1);
+    for (let r = 0; r < GRID_ROWS; r++) {
+      for (let c = startCol; c <= endCol; c++) {
+        const tile = lv.grid[r][c];
+        if (tile === TILE.EMPTY) continue;
+        let bumpY = 0;
+        const bm = state.bumpMap.get(`${c},${r}`);
+        if (bm) bumpY = -Math.sin((bm.timer / 0.18) * Math.PI) * 10;
+        let switchState = state.gateOpen;
+        if (tile === TILE.BOSS_SWITCH_L) switchState = state.bossSwitchL;
+        if (tile === TILE.BOSS_SWITCH_R) switchState = state.bossSwitchR;
+        const isSurface = r === 0 || lv.grid[r - 1][c] !== TILE.GROUND;
+        Render.drawTile(targetCtx, tile, c * T, r * T, worldInv, time, bumpY, switchState, isSurface);
+      }
+    }
+
+    // Arena seal barrier when Boss fight active
+    if (state.arenaLocked && lv.arenaMinCol !== undefined) {
+      const sx = lv.arenaMinCol * T - 6;
+      targetCtx.fillStyle = 'rgba(244, 63, 94, 0.45)';
+      targetCtx.fillRect(sx, 0, 8, 12 * T);
+      targetCtx.fillStyle = '#fff';
+      targetCtx.fillRect(sx + 3, 0, 2, 12 * T);
+    }
+
+    // 3. Coins (Spinning gold in Solar / Solid golden blocks in Inverse!)
+    for (const c of lv.coins) {
+      if (c.x + T < camX - 20 || c.x > camX + CANVAS_W + 20) continue;
+      Render.drawCoin(targetCtx, c, worldInv, time);
+    }
+
+    // 4. Diegetic Signs, Checkpoint, Paradox Prism, Goal
+    for (const s of lv.signs) {
+      if (s.col * T < camX - 260 || s.col * T > camX + CANVAS_W + 260) continue;
+      Render.drawSign(targetCtx, s, worldInv, time);
+    }
+    Render.drawCheckpoint(targetCtx, lv.checkpoint, worldInv, time);
+    if (lv.prism) Render.drawPrism(targetCtx, lv.prism, time);
+    Render.drawGoal(targetCtx, lv.goal, worldInv, time);
+
+    // 5. Powerups & Enemies & Boss & Fireballs
+    for (const pw of state.powerups) Render.drawPowerup(targetCtx, pw, worldInv, time);
+    for (const e of lv.enemies) {
+      if (!e.alive || e.x + e.w < camX - 40 || e.x > camX + CANVAS_W + 40) continue;
+      Render.drawEnemy(targetCtx, e, worldInv, time);
+    }
+    if (lv.boss && lv.boss.alive) Render.drawBoss(targetCtx, lv.boss, worldInv, time);
+
+    // Dual-switch Overload Beam VFX
+    if (state.bossLaserAnim > 0 && lv.boss) {
+      targetCtx.save();
+      targetCtx.strokeStyle = '#22f3ff';
+      targetCtx.lineWidth = 10 * state.bossLaserAnim;
+      targetCtx.beginPath();
+      targetCtx.moveTo(55.5 * T, 6.5 * T);
+      targetCtx.lineTo(lv.boss.x + lv.boss.w / 2, lv.boss.y + lv.boss.h / 2);
+      targetCtx.moveTo(68.5 * T, 6.5 * T);
+      targetCtx.lineTo(lv.boss.x + lv.boss.w / 2, lv.boss.y + lv.boss.h / 2);
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    for (const f of state.fireballs) Render.drawFireball(targetCtx, f, worldInv, time);
+
+    // 6. Echo Anchor Portal (when recording) & Playing Chrono-Echo
+    if (state.echoMode === 'recording' && state.echoAnchor) {
+      const ax = state.echoAnchor.x + 14;
+      const ay = state.echoAnchor.y + 22;
+      targetCtx.save();
+      targetCtx.strokeStyle = '#ff5e7e';
+      targetCtx.lineWidth = 2.5;
+      targetCtx.setLineDash([5, 4]);
+      targetCtx.beginPath();
+      targetCtx.arc(ax, ay, 22 + Math.sin(time * 12) * 3, 0, Math.PI * 2);
+      targetCtx.stroke();
+      targetCtx.fillStyle = '#ffd1dc';
+      targetCtx.font = '800 10px sans-serif';
+      targetCtx.textAlign = 'center';
+      targetCtx.fillText('ANCHOR', ax, ay - 26);
+      targetCtx.restore();
+    }
+    if (state.echoMode === 'playing' && state.echoObj) {
+      Render.drawMario(targetCtx, state.echoObj, time, worldInv, true);
+    }
+
+    // Paradox Overdrive Afterimages
+    for (const ai of state.afterimages) {
+      targetCtx.save();
+      targetCtx.globalAlpha = ai.life * 1.6;
+      targetCtx.fillStyle = '#e879f9';
+      targetCtx.fillRect(ai.x, ai.y, ai.w, ai.h);
+      targetCtx.restore();
+    }
+
+    // 7. Real Mario!
+    if (state.player) {
+      Render.drawMario(targetCtx, state.player, time, worldInv, false);
+    }
+
+    // 8. Particles & Popups
+    for (const pt of state.particles) {
+      targetCtx.save();
+      targetCtx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      targetCtx.fillStyle = pt.color;
+      targetCtx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+      targetCtx.restore();
+    }
+    for (const pp of state.popups) {
+      targetCtx.save();
+      targetCtx.globalAlpha = Math.min(1, pp.life * 1.4);
+      targetCtx.font = '900 14px "Segoe UI", "PingFang SC", sans-serif';
+      targetCtx.textAlign = 'center';
+      targetCtx.fillStyle = '#090d1a';
+      targetCtx.fillText(pp.text, pp.x + 1.5, pp.y + 1.5);
+      targetCtx.fillStyle = pp.color;
+      targetCtx.fillText(pp.text, pp.x, pp.y);
+      targetCtx.restore();
+    }
+
+    targetCtx.restore();
+  }
+
+  function renderTitleDemo() {
+    const t = state.time;
+    const splitX = CANVAS_W * 0.5 + Math.sin(t * 0.7) * 90;
+
+    // Left half: Bright Solar World
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(splitX + 60, 0); ctx.lineTo(splitX - 60, CANVAS_H); ctx.lineTo(0, CANVAS_H);
+    ctx.closePath(); ctx.clip();
+    drawDemoScene(false);
+    ctx.restore();
+
+    // Right half: Neon Inverse World
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(splitX + 60, 0); ctx.lineTo(CANVAS_W, 0); ctx.lineTo(CANVAS_W, CANVAS_H); ctx.lineTo(splitX - 60, CANVAS_H);
+    ctx.closePath(); ctx.clip();
+    drawDemoScene(true);
+    ctx.restore();
+
+    // Glowing Quantum Rift Line between Solar & Inverse!
+    ctx.save();
+    ctx.strokeStyle = '#22f3ff';
+    ctx.lineWidth = 4;
+    ctx.shadowColor = '#22f3ff';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.moveTo(splitX + 60, 0);
+    ctx.lineTo(splitX - 60, CANVAS_H);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDemoScene(inv) {
+    const t = state.time;
+    Render.drawSky(ctx, t * 42, t, inv, 0);
+    for (let c = 0; c < 24; c++) {
+      Render.drawTile(ctx, TILE.GROUND, c * T, 12 * T, inv, t, 0, false, true);
+      Render.drawTile(ctx, TILE.GROUND, c * T, 13 * T, inv, t, 0, false, false);
+    }
+    Render.drawTile(ctx, TILE.QBLOCK_MUSH, 6 * T, 9 * T, inv, t);
+    Render.drawTile(ctx, TILE.SOLAR_BLOCK, 8 * T, 9 * T, inv, t);
+    Render.drawTile(ctx, TILE.INVERSE_BLOCK, 15 * T, 9 * T, inv, t);
+    for (let c = 10; c <= 13; c++) {
+      Render.drawCoin(ctx, { x: c * T, y: 9 * T, quantum: true, collected: false, regenTimer: 0 }, inv, t);
+    }
+    if (inv) Render.drawPipeBeam(ctx, 19, 10, t);
+    Render.drawTile(ctx, TILE.PIPE_TL, 19 * T, 10 * T, inv, t);
+    Render.drawTile(ctx, TILE.PIPE_TR, 20 * T, 10 * T, inv, t);
+    Render.drawTile(ctx, TILE.PIPE_BL, 19 * T, 11 * T, inv, t);
+    Render.drawTile(ctx, TILE.PIPE_BR, 20 * T, 11 * T, inv, t);
+    Render.drawEnemy(ctx, { type: 'goomba', x: 17 * T, y: 11 * T + 4, w: 34, h: 36, alive: true }, inv, t);
+
+    const demoMario = {
+      x: state.demoX, y: state.demoY, w: 28, h: 42,
+      vx: 115, vy: state.demoVy, facing: 1, onGround: state.demoY >= 431, big: false,
+      scaleX: 1, scaleY: 1, invuln: 0,
+      scarf: [
+        { x: state.demoX + 8, y: state.demoY + 17 },
+        { x: state.demoX - 2, y: state.demoY + 18 + Math.sin(t * 10) * 3 },
+        { x: state.demoX - 12, y: state.demoY + 16 + Math.cos(t * 10) * 4 },
+        { x: state.demoX - 22, y: state.demoY + 18 + Math.sin(t * 10) * 5 }
+      ]
+    };
+    Render.drawMario(ctx, demoMario, t, inv, false);
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+
+    if (state.mode === 'title') {
+      renderTitleDemo();
+      return;
+    }
+
+    ctx.save();
+    if (state.shake > 0.2) {
+      ctx.translate((Math.random() - 0.5) * state.shake * 2, (Math.random() - 0.5) * state.shake * 2);
+    }
+
+    if (state.shockwave.active) {
+      // 1. Render PREVIOUS world everywhere
+      renderWorldLayer(ctx, state.shockwave.prevInverse);
+
+      // 2. Render NEW world inside the expanding circular portal!
+      const sx = state.shockwave.originX - state.camX;
+      const sy = state.shockwave.originY;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sx, sy, state.shockwave.radius, 0, Math.PI * 2);
+      ctx.clip();
+      renderWorldLayer(ctx, state.isInverse);
+      ctx.restore();
+
+      // 3. Blazing Neon Wavefront Ring!
+      ctx.save();
+      ctx.strokeStyle = state.isInverse ? '#22f3ff' : '#ffcf40';
+      ctx.lineWidth = 7;
+      ctx.shadowColor = state.isInverse ? '#22f3ff' : '#ffcf40';
+      ctx.shadowBlur = 22;
+      ctx.beginPath();
+      ctx.arc(sx, sy, state.shockwave.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(sx, sy, Math.max(0, state.shockwave.radius - 4), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      renderWorldLayer(ctx, state.isInverse);
+    }
+
+    ctx.restore();
+
+    // Architect Grid & Cursor Overlay
+    if (state.mode === 'architect') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
+      ctx.lineWidth = 1;
+      const offX = -(state.camX % T);
+      for (let x = offX; x < CANVAS_W; x += T) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CANVAS_H); ctx.stroke();
+      }
+      for (let y = 0; y < CANVAS_H; y += T) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CANVAS_W, y); ctx.stroke();
+      }
+      if (state.archHover) {
+        const hx = state.archHover.col * T - state.camX;
+        const hy = state.archHover.row * T;
+        ctx.strokeStyle = '#22f3ff';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(hx + 1, hy + 1, T - 2, T - 2);
+        ctx.fillStyle = 'rgba(34, 243, 255, 0.18)';
+        ctx.fillRect(hx + 1, hy + 1, T - 2, T - 2);
+      }
+      ctx.restore();
+    }
+
+    // Screen-Space Boss HP Bar
+    if (state.level && state.level.boss) {
+      Render.drawBossHUD(ctx, state.level.boss);
+    }
+
+    // Paradox Overdrive Vignette Frame
+    if (state.paradoxTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = `hsla(${(state.time * 180) % 360}, 95%, 65%, 0.72)`;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, CANVAS_W - 6, CANVAS_H - 6);
+      ctx.restore();
+    }
+  }
+
+  // ==================== HUD SYNC ====================
+  function syncHUD() {
+    elWorldPill.classList.toggle('is-inverse', state.isInverse);
+    elWorldText.textContent = state.isInverse ? '◈ 逆界 INVERSE' : '☀ 晴界 SOLAR';
+
+    elEchoPill.classList.remove('recording', 'playing');
+    if (state.echoMode === 'recording') {
+      elEchoPill.classList.add('recording');
+    } else if (state.echoMode === 'playing') {
+      elEchoPill.classList.add('playing');
+      elEchoText.textContent = '◈ 残影循环中';
+      elEchoBar.style.width = '100%';
+    } else {
+      elEchoText.textContent = '⏱ 残影就绪';
+      elEchoBar.style.width = '100%';
+    }
+
+    if (state.player) {
+      let h = '';
+      for (let i = 0; i < state.player.maxHp; i++) {
+        h += `<span class="heart ${i < state.player.hp ? '' : 'lost'}">♥</span>`;
+      }
+      if (state.player.big) h += `<span style="margin-left:4px;font-size:12px;" title="超级马里奥状态">🍄</span>`;
+      elHearts.innerHTML = h;
+    }
+
+    elCoinPill.textContent = `🪙 ${String(state.coinsCollected).padStart(2, '0')}`;
+    elScorePill.textContent = `SCORE ${String(state.score).padStart(5, '0')}`;
+  }
+
+  // ==================== 6. LIVE ARCHITECT STUDIO ====================
+  const ARCH_TOOLS = [
+    { id: 'erase', label: '橡皮擦', color: '#475569' },
+    { id: 'ground', label: '草地砖', color: '#36c95b' },
+    { id: 'brick', label: '红砖', color: '#c7562e' },
+    { id: 'qcoin', label: '问号币', color: '#f59e0b' },
+    { id: 'qmush', label: '问号菇', color: '#fbbf24' },
+    { id: 'solar', label: '☀ 晴界砖', color: '#fb8500' },
+    { id: 'inverse', label: '◈ 逆界砖', color: '#22f3ff' },
+    { id: 'coin', label: '量子金币', color: '#fde047' },
+    { id: 'pipe', label: '水管光柱', color: '#22c55e' },
+    { id: 'spike', label: '尖刺', color: '#f43f5e' },
+    { id: 'spring', label: '弹簧', color: '#ff4757' },
+    { id: 'switch', label: '开关', color: '#fb7185' },
+    { id: 'gate', label: '激光门', color: '#e11d48' },
+    { id: 'lava', label: '熔岩', color: '#ea580c' },
+    { id: 'goomba', label: '板栗仔', color: '#9a4a1e' },
+    { id: 'koopa', label: '乌龟', color: '#16a34a' },
+    { id: 'prism', label: '★奇观星', color: '#e879f9' },
+    { id: 'flag', label: '终点旗', color: '#38bdf8' },
+    { id: 'spawn', label: '出生点', color: '#ffffff' }
+  ];
+
+  function initArchitectPalette() {
+    elArchPalette.innerHTML = '';
+    for (const tool of ARCH_TOOLS) {
+      const btn = document.createElement('button');
+      btn.className = `tile-btn ${tool.id === state.archBrush ? 'active' : ''}`;
+      btn.innerHTML = `<span class="swatch" style="background:${tool.color}"></span>${tool.label}`;
+      btn.addEventListener('click', () => {
+        state.archBrush = tool.id;
+        elArchPalette.querySelectorAll('.tile-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+      elArchPalette.appendChild(btn);
+    }
+  }
+
+  function applyArchBrush(col, row, forceErase = false) {
+    const lv = state.level;
+    if (!lv || col < 0 || col >= lv.cols || row < 0 || row >= GRID_ROWS) return;
+    const brush = forceErase ? 'erase' : state.archBrush;
+
+    // Remove existing coin/enemy at cell first when painting or erasing
+    lv.coins = lv.coins.filter(c => !(c.col === col && c.row === row));
+    lv.enemies = lv.enemies.filter(e => !(Math.floor(e.x / T) === col && Math.floor(e.y / T) === row));
+
+    const tileMap = {
+      erase: TILE.EMPTY, ground: TILE.GROUND, brick: TILE.BRICK,
+      qcoin: TILE.QBLOCK_COIN, qmush: TILE.QBLOCK_MUSH,
+      solar: TILE.SOLAR_BLOCK, inverse: TILE.INVERSE_BLOCK,
+      spike: TILE.SPIKE, spring: TILE.SPRING, switch: TILE.SWITCH,
+      gate: TILE.GATE, lava: TILE.LAVA
+    };
+
+    if (brush in tileMap) {
+      lv.grid[row][col] = tileMap[brush];
+    } else if (brush === 'coin') {
+      lv.grid[row][col] = TILE.EMPTY;
+      lv.coins.push({ x: col * T, y: row * T, col, row, quantum: true, collected: false, regenTimer: 0 });
+    } else if (brush === 'pipe') {
+      if (col + 1 < lv.cols && row + 1 < GRID_ROWS) {
+        addPipe(lv.grid, col, row, Math.min(GRID_ROWS - 2, row + 1));
+      }
+    } else if (brush === 'goomba' || brush === 'koopa') {
+      lv.grid[row][col] = TILE.EMPTY;
+      lv.enemies.push({
+        type: brush, x: col * T + 3, y: row * T + 4, w: 34, h: 36,
+        vx: -68, vy: 0, alive: true, shell: false, sliding: false,
+        spawnCol: col, spawnRow: row, respawn: brush === 'koopa'
+      });
+    } else if (brush === 'prism') {
+      lv.prism = { x: col * T, y: row * T, collected: false, kind: 'astral' };
+    } else if (brush === 'flag') {
+      lv.goal = { col, baseRow: Math.min(GRID_ROWS - 2, Math.max(7, row)), kind: 'flag', unlocked: true };
+    } else if (brush === 'spawn') {
+      lv.spawn = { x: col * T, y: row * T };
+      state.player.x = col * T;
+      state.player.y = row * T;
+    }
+    rebuildSpatialCaches();
+  }
+
+  function toggleArchitectMode() {
+    if (state.mode === 'title') {
+      loadStage('sandbox', { enterArchitect: true });
+      return;
+    }
+    if (state.mode === 'architect') {
+      // Save blueprint snapshot & immediately playtest!
+      state.archSnapshot = cloneLevelData(state.level);
+      loadStage(state.selectedStage, { enterArchitect: false, customLevel: state.archSnapshot });
+      showToast('▶ 试玩模式启动！再按 [TAB] 返回编辑', 2.4);
+    } else if (state.mode === 'playing' || state.mode === 'clear') {
+      const target = state.archSnapshot ? cloneLevelData(state.archSnapshot) : cloneLevelData(state.level);
+      loadStage(state.selectedStage, { enterArchitect: true, customLevel: target });
+    }
+  }
+
+  function exportImportLevelCode() {
+    const lv = state.level;
+    const payload = {
+      cols: lv.cols,
+      grid: lv.grid.map(r => Array.from(r)),
+      coins: lv.coins.map(c => [c.col, c.row, c.quantum ? 1 : 0]),
+      enemies: lv.enemies.map(e => [e.type === 'koopa' ? 1 : 0, e.spawnCol, e.spawnRow]),
+      spawn: [Math.round(lv.spawn.x / T), Math.round(lv.spawn.y / T)],
+      goal: lv.goal ? [lv.goal.col, lv.goal.baseRow] : [lv.cols - 6, 11],
+      prism: lv.prism ? [Math.round(lv.prism.x / T), Math.round(lv.prism.y / T)] : null
+    };
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    const input = window.prompt('已生成当前关卡分享码（复制保存，或粘贴他人的分享码并点确定导入）：', encoded);
+    if (!input || input.trim() === encoded) return;
+    try {
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(input.trim()))));
+      const newLv = {
+        id: 'sandbox',
+        cols: parsed.cols,
+        grid: parsed.grid.map(r => new Uint8Array(r)),
+        coins: parsed.coins.map(([c, r, q]) => ({ x: c * T, y: r * T, col: c, row: r, quantum: !!q, collected: false, regenTimer: 0 })),
+        enemies: parsed.enemies.map(([t, c, r]) => ({
+          type: t ? 'koopa' : 'goomba', x: c * T + 3, y: r * T + 4, w: 34, h: 36,
+          vx: -68, vy: 0, alive: true, shell: false, sliding: false, spawnCol: c, spawnRow: r, respawn: !!t
+        })),
+        signs: [],
+        spawn: { x: parsed.spawn[0] * T, y: parsed.spawn[1] * T },
+        checkpoint: null,
+        prism: parsed.prism ? { x: parsed.prism[0] * T, y: parsed.prism[1] * T, collected: false, kind: 'astral' } : null,
+        goal: { col: parsed.goal[0], baseRow: parsed.goal[1], kind: 'flag', unlocked: true },
+        boss: null
+      };
+      loadStage('sandbox', { enterArchitect: true, customLevel: newLv });
+      showToast('✓ 关卡分享码导入成功！按 [TAB] 立即试玩', 3.0);
+    } catch (err) {
+      showToast('⚠ 关卡码格式无效，请检查后重试', 2.6);
+    }
+  }
+
+  // ==================== 7. EVENT LISTENERS & UI BINDINGS ====================
+  function canvasToGrid(e) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.clientX - rect.left) * (CANVAS_W / rect.width);
+    const cy = (e.clientY - rect.top) * (CANVAS_H / rect.height);
+    return {
+      col: Math.floor((cx + state.camX) / T),
+      row: Math.floor(cy / T)
+    };
+  }
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('mousedown', e => {
+    SFX.init();
+    if (state.mode !== 'architect') return;
+    const g = canvasToGrid(e);
+    state.archDrawing = true;
+    state.archErasing = (e.button === 2);
+    applyArchBrush(g.col, g.row, state.archErasing);
+  });
+  window.addEventListener('mouseup', () => { state.archDrawing = false; });
+  canvas.addEventListener('mousemove', e => {
+    if (state.mode !== 'architect') return;
+    const g = canvasToGrid(e);
+    state.archHover = g;
+    if (state.archDrawing) applyArchBrush(g.col, g.row, state.archErasing);
+  });
+
+  window.addEventListener('keydown', e => {
+    SFX.init();
+    const code = e.code;
+
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Tab'].includes(code)) {
+      e.preventDefault();
+    }
+
+    const helpOpen = !elHelp.classList.contains('hidden');
+    if (code === 'KeyH' || code === 'Escape') {
+      if (helpOpen) closeHelp();
+      else if (state.mode === 'playing' || state.mode === 'architect' || state.mode === 'title') openHelp();
+      return;
+    }
+    if (helpOpen) return;
+
+    if (state.mode === 'title' && (code === 'Enter' || code === 'Space')) {
+      startSelectedStage();
+      return;
+    }
+
+    if (code === 'Tab') { toggleArchitectMode(); return; }
+    if (code === 'KeyM') {
+      const m = SFX.toggleMute();
+      elMuteBtn.textContent = m ? '🔇' : '🔊';
+      return;
+    }
+    if (code === 'KeyR' && state.mode === 'playing') {
+      loadStage(state.selectedStage, { customLevel: state.archSnapshot });
+      return;
+    }
+
+    if (code === 'ArrowLeft' || code === 'KeyA') keys.left = true;
+    if (code === 'ArrowRight' || code === 'KeyD') keys.right = true;
+    if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
+      if (!keys.jump) jumpBufferTimer = PHYS.JUMP_BUFFER;
+      keys.jump = true;
+    }
+
+    if (!e.repeat && state.mode === 'playing') {
+      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK' || code === 'KeyX') {
+        toggleWorld(false);
+      } else if (code === 'KeyE' || code === 'KeyJ' || code === 'KeyC') {
+        triggerEcho();
+      } else if (code === 'KeyQ') {
+        clearEcho();
+      }
+    }
+  });
+
+  window.addEventListener('keyup', e => {
+    const code = e.code;
+    if (code === 'ArrowLeft' || code === 'KeyA') keys.left = false;
+    if (code === 'ArrowRight' || code === 'KeyD') keys.right = false;
+    if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') keys.jump = false;
+  });
+
+  window.addEventListener('blur', () => {
+    keys.left = keys.right = keys.jump = false;
+    state.archDrawing = false;
+  });
+
+  // UI Buttons & Overlay Helpers
+  function openHelp() {
+    if (!elHelp.classList.contains('hidden')) return;
+    state.helpReturnMode = state.mode === 'paused' ? 'playing' : state.mode;
+    keys.left = keys.right = keys.jump = false;
+    elTitle.classList.add('hidden');
+    if (state.mode === 'playing') state.mode = 'paused';
+    elHelp.classList.remove('hidden');
+  }
+
+  function closeHelp() {
+    elHelp.classList.add('hidden');
+    const ret = state.helpReturnMode || (state.level ? 'playing' : 'title');
+    if (ret === 'title') {
+      state.mode = 'title';
+      elTitle.classList.remove('hidden');
+    } else {
+      state.mode = ret;
+    }
+  }
+
+  function returnToTitle() {
+    elHelp.classList.add('hidden');
+    elClear.classList.add('hidden');
+    elArchBar.classList.add('hidden');
+    elArchBtn.classList.remove('active');
+    document.body.classList.remove('inverse-theme', 'paradox-theme');
+    SFX.setWorld(false);
+    SFX.setMode({ boss: false, paradox: false });
+    keys.left = keys.right = keys.jump = false;
+    state.archDrawing = false;
+    state.mode = 'title';
+    elTitle.classList.remove('hidden');
+  }
+
+  function startSelectedStage() {
+    SFX.init();
+    state.archSnapshot = null;
+    state.score = 0;
+    state.coinsCollected = 0;
+    state.stageCoins = 0;
+    if (state.selectedStage === 'sandbox') {
+      loadStage('sandbox', { enterArchitect: true });
+    } else {
+      loadStage(state.selectedStage);
+    }
+  }
+
+  document.querySelectorAll('#stageSelectRow .stage-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#stageSelectRow .stage-chip').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      const v = btn.dataset.stage;
+      state.selectedStage = v === 'sandbox' ? 'sandbox' : Number(v);
+    });
+  });
+
+  document.getElementById('startBtn').addEventListener('click', startSelectedStage);
+  document.getElementById('openHelpBtn').addEventListener('click', openHelp);
+  document.getElementById('closeHelpBtn').addEventListener('click', closeHelp);
+  document.getElementById('backToTitleBtn').addEventListener('click', returnToTitle);
+
+  elWorldPill.addEventListener('click', () => { SFX.init(); toggleWorld(false); });
+  elEchoPill.addEventListener('click', () => { SFX.init(); triggerEcho(); });
+  elArchBtn.addEventListener('click', () => { SFX.init(); toggleArchitectMode(); });
+  elMuteBtn.addEventListener('click', () => {
+    SFX.init();
+    const m = SFX.toggleMute();
+    elMuteBtn.textContent = m ? '🔇' : '🔊';
+  });
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    SFX.init();
+    if (state.level) loadStage(state.selectedStage, { customLevel: state.archSnapshot });
+  });
+  document.getElementById('helpBtn').addEventListener('click', () => {
+    if (!elHelp.classList.contains('hidden')) closeHelp();
+    else openHelp();
+  });
+
+  // Clear Screen Actions
+  document.getElementById('nextStageBtn').addEventListener('click', () => {
+    elClear.classList.add('hidden');
+    if (state.selectedStage === 'sandbox') {
+      toggleArchitectMode();
+    } else if (state.selectedStage < 2) {
+      state.archSnapshot = null;
+      loadStage(state.selectedStage + 1);
+    } else {
+      state.archSnapshot = null;
+      loadStage('sandbox', { enterArchitect: true });
+    }
+  });
+  document.getElementById('replayStageBtn').addEventListener('click', () => {
+    elClear.classList.add('hidden');
+    loadStage(state.selectedStage, { customLevel: state.archSnapshot });
+  });
+  document.getElementById('clearMenuBtn').addEventListener('click', returnToTitle);
+
+  // Architect Buttons
+  document.getElementById('archPlayBtn').addEventListener('click', toggleArchitectMode);
+  document.getElementById('archPanLeft').addEventListener('click', () => { state.camX = Math.max(0, state.camX - 240); });
+  document.getElementById('archPanRight').addEventListener('click', () => {
+    state.camX = Math.min(Math.max(0, state.level.cols * T - CANVAS_W), state.camX + 240);
+  });
+  document.getElementById('archClear').addEventListener('click', () => {
+    const cols = state.level.cols;
+    const g = makeEmptyGrid(cols);
+    fillRectTile(g, 0, 12, cols - 1, 13, TILE.GROUND);
+    state.level.grid = g;
+    state.level.coins = [];
+    state.level.enemies = [];
+    state.level.signs = [];
+    state.level.boss = null;
+    state.level.checkpoint = null;
+    state.level.prism = null;
+    state.level.arenaMinCol = undefined;
+    state.level.arenaMaxCol = undefined;
+    state.arenaLocked = false;
+    if (!state.level.goal || state.level.goal.kind === 'crown') {
+      state.level.goal = { col: cols - 6, baseRow: 11, kind: 'flag', unlocked: true };
+    }
+    rebuildSpatialCaches();
+    showToast('画布已重置为空白草地模板', 1.8);
+  });
+  document.getElementById('archShare').addEventListener('click', exportImportLevelCode);
+
+  // Touch Controls Support
+  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+    elTouch.classList.add('visible');
+  }
+  elTouch.querySelectorAll('[data-key]').forEach(btn => {
+    const k = btn.dataset.key;
+    const down = e => {
+      e.preventDefault(); SFX.init();
+      if (k === 'jump' && !keys.jump) jumpBufferTimer = PHYS.JUMP_BUFFER;
+      keys[k] = true;
+    };
+    const up = e => { e.preventDefault(); keys[k] = false; };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('pointerleave', up);
+  });
+  elTouch.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault(); SFX.init();
+      if (btn.dataset.action === 'flip') toggleWorld(false);
+      if (btn.dataset.action === 'echo') triggerEcho();
+    });
+  });
+
+  // ==================== 8. BOOTSTRAP & 60FPS FIXED-STEP LOOP ====================
+  initArchitectPalette();
+  syncHUD();
+
+  let lastTs = 0;
+  let accum = 0;
+
+  function frame(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    accum += dt;
+
+    while (accum >= FIXED_DT) {
+      updatePhysics(FIXED_DT);
+      accum -= FIXED_DT;
+    }
+
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

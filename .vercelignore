@@ -1,0 +1,13 @@
+node_modules/
+output/
+tests/
+dist/
+.wrangler/
+.vercel/
+.playwright-cli/
+.env
+.dev.vars
+*.png
+*.jpg
+*.jpeg
+*.md
