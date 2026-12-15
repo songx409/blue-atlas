@@ -10,7 +10,7 @@
   <title>二颂的蓝屿 · 个人数字空间</title>
   <link rel="stylesheet" href="styles.css?v=tools-1">
   <link rel="stylesheet" href="scenes.css?v=1">
-  <link rel="stylesheet" href="game-embed.css?v=10">
+  <link rel="stylesheet" href="game-embed.css?v=11">
   <link rel="stylesheet" href="music-player.css?v=radio-1">
 </head>
 <body>
@@ -383,8 +383,9 @@
       </button>
     </div>
     <div class="game-player" hidden>
-      <div class="game-controls"><button type="button" id="gameBack">‹ 返回列表</button><strong></strong><button type="button" id="gameRestart">重开</button></div>
+      <div class="game-controls"><button type="button" id="gameBack">‹ 返回列表</button><strong></strong><button type="button" id="gameMode" hidden>轻量版</button><button type="button" id="gameRestart">重开</button></div>
       <div class="game-screen"></div>
+      <div class="game-status" role="status" hidden></div>
     </div>
     <a class="game-external" href="https://www.yikm.net/" target="_blank" rel="noopener">打开 YIKM 完整游戏厅 ↗</a>
   </dialog>
@@ -438,12 +439,13 @@
     </div>
   </div>
   <script src="script.js?v=scenes-2" defer></script>
-  <script src="game-embed.js?v=10" defer></script>
+  <script src="arcade-lite.js?v=1" defer></script>
+  <script src="game-embed.js?v=11" defer></script>
   <script src="details.js?v=1" defer></script>
   <script src="music-api-client.js" defer></script>
   <script src="music-config.js?v=2" defer></script>
   <script src="music-player.js?v=radio-1" defer></script>
-  <script src="orbit.js?v=radio-1" defer></script>
+  <script src="orbit.js?v=worlds-2" defer></script>
   <script src="scroll-motion.js?v=orbit-1" defer></script>
 </body>
 </html>

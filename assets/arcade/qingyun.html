@@ -207,6 +207,19 @@ Adapted for local arcade: embedded licensing, offline assets and sandboxed playb
 <!doctype html>
 <html lang="zh-Hans">
 <head>
+<script>
+// Blue Atlas: report startup from the sandbox without granting same-origin access.
+(() => {
+  const fail = () => parent.postMessage('arcade:failed', '*');
+  addEventListener('error', fail, {once:true});
+  addEventListener('load', () => {
+    removeEventListener('error', fail);
+    parent.postMessage('arcade:ready', '*');
+  }, {once:true});
+  document.addEventListener('webglcontextcreationerror', fail, true);
+  document.addEventListener('webglcontextlost', fail, true);
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>青云宗 · 御剑采灵</title>

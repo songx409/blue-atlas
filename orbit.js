@@ -61,6 +61,16 @@
 
   // Keep the still poster in place until the texture and its separate lighting
   // layer have decoded. Reuse the last frame during a transition, not its buffers.
+  // Some embedded browsers reject decode() even when the image loaded.
+  async function decodeImage(image) {
+    if (!image.complete) await new Promise((resolve, reject) => {
+      image.addEventListener('load', resolve, {once:true});
+      image.addEventListener('error', reject, {once:true});
+    });
+    if (!image.naturalWidth) throw new Error('Missing planet image');
+    await image.decode?.().catch(() => {});
+  }
+
   async function loadSurface() {
     if (!visible || paused || document.hidden || renderer || loading === current) return;
     const id = current;
@@ -69,7 +79,7 @@
     try {
       const map = new Image();
       map.src = planet.querySelector('template').content.firstElementChild.getAttribute('src');
-      await Promise.all([map.decode(),surface.querySelector('img').decode()]);
+      await Promise.all([decodeImage(map),decodeImage(surface.querySelector('img'))]);
       if (id !== current || paused || !visible) return;
       const canvas = surface.querySelector('canvas') || document.createElement('canvas');
       const size = Math.min(736, Math.ceil(art.clientWidth*Math.max(1.3, devicePixelRatio)));
@@ -84,11 +94,23 @@
     }
   }
 
+  let rotationTimer;
+  function scheduleRotation() {
+    clearTimeout(rotationTimer);
+    if (!visible || paused || document.hidden) return;
+    rotationTimer = setTimeout(() => {
+      if (startX !== null || document.querySelector('dialog[open]')) scheduleRotation();
+      else switchWorld(1);
+    }, 10000);
+  }
+
   async function switchWorld(direction) {
+    scheduleRotation();
     selected = (selected + direction + worlds.length) % worlds.length;
     const next = planets[selected];
     if (!next.isConnected) hero.querySelector('.planet-layer').prepend(next);
-    try { await next.querySelector('.poster').decode(); } catch {
+    const poster = next.querySelector('.poster');
+    try { await decodeImage(poster); } catch {
       if (next === planets[selected]) selected = current;
       return;
     }
@@ -268,6 +290,7 @@
   }
   function sync() {
     cancelAnimationFrame(frame);
+    scheduleRotation();
     const active = visible && !document.hidden && !paused;
     hero.classList.toggle('motion-paused', !active);
     toggle.title = paused ? '播放星球动画' : '暂停星球动画';
@@ -283,5 +306,7 @@
   new IntersectionObserver(([entry]) => {visible = entry.isIntersecting;sync();}).observe(hero);
   document.addEventListener('visibilitychange',sync);
   reduced.addEventListener('change',() => {paused = reduced.matches;sync();});
+  window.addEventListener('online', loadSurface);
+  window.addEventListener('pageshow', sync);
   sync();
 })();

@@ -33,3 +33,8 @@
 .game-controls button:hover {background:#294779}
 .game-screen iframe {display:block;width:100%;height:min(800px,calc(98dvh - 56px));border:none;background:#070d20}
 @media(max-width:540px){.game-controls {font-size:12px;gap:4px}.game-controls button {padding:8px}}
+.game-player {position:relative}
+.game-screen {height:min(800px,calc(98dvh - 56px));background:#070d20}
+.game-screen canvas {display:block;width:100%;height:100%;touch-action:none;outline:none}
+.game-status:not([hidden]) {display:grid;place-items:center;position:absolute;inset:52px 0 0;background:#070d20;color:#bad7ff;text-align:center;padding:1em}
+@media(max-width:440px){.game-controls strong{display:none}.game-controls button:first-child{margin-right:auto}}

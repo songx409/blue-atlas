@@ -26,6 +26,17 @@ SOFTWARE.
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+// Blue Atlas: report startup from the sandbox without granting same-origin access.
+(() => {
+  const fail = () => parent.postMessage('arcade:failed', '*');
+  addEventListener('error', fail, {once:true});
+  addEventListener('load', () => {
+    removeEventListener('error', fail);
+    parent.postMessage('arcade:ready', '*');
+  }, {once:true});
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
