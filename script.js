@@ -54,6 +54,7 @@
     const section = document.getElementById(sectionId);
     if (!section) return;
     const group = section.querySelector('[data-filter-group]');
+    if (!group) return;
     group.querySelectorAll('[data-filter]').forEach(button => {
       const selected = button.dataset.filter === filter;
       button.classList.toggle('active', selected);
@@ -248,8 +249,6 @@
 
   const sceneryModal = document.getElementById('sceneryModal');
   const sceneryImages = [...document.getElementById('scenerySlides').content.querySelectorAll('img')];
-  const sceneryPreview = document.getElementById('sceneryPreview');
-  const sceneryCounter = document.getElementById('sceneryCounter');
   const sceneryImage = document.getElementById('sceneryImage');
   const sceneryCaption = document.getElementById('sceneryCaption');
   const countLabel = (index, size) => [index + 1, size].map(n => String(n).padStart(2, '0')).join(' / ');
@@ -283,27 +282,9 @@
       show(index + (event.key === 'ArrowLeft' ? -1 : 1));
     });
   };
-  let sceneryIndex = 0;
-  let previewTimer;
-  let previewVisible = false;
-  const schedulePreview = () => {
-    clearInterval(previewTimer);
-    if (!previewVisible || document.hidden || reduceMotion.matches || sceneryModal.open) return;
-    previewTimer = setInterval(() => {
-      sceneryIndex = (sceneryIndex + 1) % sceneryImages.length;
-      const photo = sceneryImages[sceneryIndex];
-      setPhoto(sceneryPreview, photo.getAttribute('src'), photo.alt);
-      sceneryCounter.textContent = countLabel(sceneryIndex, sceneryImages.length);
-    }, 4800);
-  };
-  new IntersectionObserver(([entry]) => { previewVisible = entry.isIntersecting; schedulePreview(); }, { threshold: .12 }).observe(sceneryPreview);
-  document.addEventListener('visibilitychange', schedulePreview);
-  reduceMotion.addEventListener('change', schedulePreview);
-  sceneryModal.addEventListener('site:dialog-open', schedulePreview);
-  sceneryModal.addEventListener('close', schedulePreview);
   setupGallery(sceneryModal, {
     prev: document.getElementById('sceneryPrev'), next: document.getElementById('sceneryNext'),
-    size: sceneryImages.length, start: () => sceneryIndex,
+    size: sceneryImages.length,
     render(index) {
       const photo = sceneryImages[index];
       setPhoto(sceneryImage, photo.getAttribute('src'), photo.alt);
@@ -386,7 +367,12 @@
   // Card light follows the pointer without changing layout or transform.
   document.querySelectorAll('.project-card, .leisure-card, .tool-card').forEach(card => {
     card.addEventListener('pointermove', event => {
+      if (reduceMotion.matches || event.pointerType === 'touch') return;
       const rect = card.getBoundingClientRect();
+      if (!card.classList.contains('tool-card')) {
+        card.style.setProperty('--dx', (event.clientX - rect.left) / rect.width - .5);
+        card.style.setProperty('--dy', (event.clientY - rect.top) / rect.height - .5);
+      }
       card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
       card.style.setProperty('--my', `${event.clientY - rect.top}px`);
     });

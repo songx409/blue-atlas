@@ -166,6 +166,7 @@ button.round-link::before {content:"";position:absolute;inset:0;z-index:1}
 .tool-copy strong {font-size:18px}
 .tool-copy>span {font-size:13px;line-height:1.55}
 .tool-arrow {margin-left:auto;font-size:20px;color:var(--blue);transition:transform .28s}
+.tools-section .section-heading + .tools-grid {margin-top:36px}
 .artcraft-card {grid-column:1/-1;padding:0 3% 0 0;gap:4%}
 .artcraft-preview {width:36%;height:100%;min-height:185px;max-height:265px}
 .artcraft-card .tool-copy {gap:10px;max-width:47%}
@@ -400,3 +401,21 @@ dialog h2 {font-size:clamp(24px,2.2vw,34px);margin:10px 0 24px}
 .hero[data-world="1"] .primary-button {background:linear-gradient(110deg,#d05a35,#b93257);border-color:#ffccc590;box-shadow:0 8px 36px #ff4a3947}
 .hero[data-world="2"] .gradient-text {background-image:linear-gradient(108deg,#91edf8,#42d8cc,#49dca1)}
 .hero[data-world="2"] .primary-button {background:linear-gradient(110deg,#087d98,#028673);border-color:#9bffec80;box-shadow:0 8px 36px #32efa444}
+
+/* Homepage previews below ArtCraft */
+.tools-grid .site-card {padding:0;flex-direction:column;align-items:stretch;gap:0}
+.site-preview {overflow:hidden;aspect-ratio:11/6;background:#101831;border-bottom:1px solid var(--line)}
+.site-preview img {display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.site-card .tool-copy {padding:20px 22px 24px;gap:8px}
+.site-card small {letter-spacing:.12em;font-size:12px}
+.site-card strong {font-size:22px;padding-right:38px}
+.site-card .tool-copy>span {font-size:14px;line-height:1.75}
+.site-card .tool-arrow {position:absolute;top:0;right:20px;margin-top:calc(54.545% + 20px);width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .site-preview img {transition:object-position .6s ease,transform .55s var(--ease)}
+  .site-card:is(:hover,:focus-visible) img {object-position:50% 100%;transform:scale(1.035);transition-duration:2.4s,.6s}
+  .site-card:is(:hover,:focus-visible) .tool-arrow {color:white;background:#456bea}
+}
+@media (prefers-reduced-motion:reduce) {
+  .site-card:hover,.site-card:hover .tool-arrow {transform:none}
+}

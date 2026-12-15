@@ -1,0 +1,3024 @@
+<!-- Source: https://github.com/wendy937/game (深渊骰子.html)
+Adapted for local arcade: embedded licensing, offline assets and sandboxed playback.
+MIT License
+
+Copyright (c) 2026 wendy937
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0612">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="深渊骰子：一局 3 分钟的随机肉鸽骰子游戏。随机英雄、随机地图、随机遗物，掷骰子决定命运。">
+<meta property="og:title" content="深渊骰子 · 每一局都是全新的命运">
+<meta property="og:description" content="随机英雄、随机地图、随机遗物。掷骰子，闯深渊，看看你能走到第几层。">
+<title>深渊骰子 · 随机肉鸽小游戏</title>
+<style>
+/* =========================================================
+   深渊骰子 · 样式
+   ========================================================= */
+:root {
+  --bg: #07040d;
+  --bg2: #140a22;
+  --ink: #f6edde;
+  --muted: #9d90b6;
+  --dim: #6e6287;
+  --gold: #f5c86b;
+  --gold2: #ffe3a6;
+  --gold-deep: #a9772b;
+  --mint: #7cf5d5;
+  --red: #ff6b8a;
+  --orange: #ffab4a;
+  --purple: #b18cff;
+  --blue: #7cc7ff;
+  --line: rgba(245, 200, 107, .16);
+  --card: rgba(255, 255, 255, .045);
+  --card2: rgba(255, 255, 255, .075);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; padding: 0;
+  height: 100%;
+  background: #050309;
+  color: var(--ink);
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  overscroll-behavior: none;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(80% 60% at 50% 0%, #1c0f30 0%, transparent 60%),
+    radial-gradient(60% 50% at 90% 100%, #120b22 0%, transparent 60%),
+    #050309;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+button:disabled { cursor: default; }
+button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+
+#app {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  height: 100vh;
+  height: 100dvh;
+  height: var(--app-h, 100dvh);
+  max-height: 940px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 50% -10%, #241238 0%, transparent 55%),
+    radial-gradient(90% 60% at 100% 110%, #1a0d2b 0%, transparent 55%),
+    linear-gradient(180deg, #0b0615 0%, #08040f 100%);
+  isolation: isolate;
+}
+@media (min-width: 520px) and (min-height: 720px) {
+  #app {
+    height: min(92vh, 900px);
+    border-radius: 30px;
+    border: 1px solid rgba(245, 200, 107, .14);
+    box-shadow: 0 40px 90px rgba(0, 0, 0, .7), 0 0 0 8px rgba(255, 255, 255, .012);
+  }
+}
+
+#app::before {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(245, 200, 107, .025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 200, 107, .02) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(90% 70% at 50% 35%, #000 0%, transparent 100%);
+  z-index: 0;
+}
+#app::after {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background: radial-gradient(80% 60% at 50% 45%, transparent 55%, rgba(0, 0, 0, .55) 100%);
+  z-index: 1;
+}
+
+#screen { position: absolute; inset: 0; z-index: 2; }
+#fx { position: absolute; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+#toast { position: absolute; z-index: 100; }
+#modal { position: absolute; inset: 0; z-index: 90; display: none; }
+#modal.open { display: flex; }
+
+.screen {
+  position: absolute; inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(10px + var(--safe-t)) 16px calc(12px + var(--safe-b));
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  animation: screenIn .32s cubic-bezier(.2, .8, .3, 1);
+}
+.screen::-webkit-scrollbar { display: none; }
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(10px) scale(.99); }
+  to { opacity: 1; transform: none; }
+}
+
+.muted { color: var(--muted); }
+.dim { color: var(--dim); }
+.center { text-align: center; }
+
+/* ---------------- 通用组件 ---------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .05);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  transition: transform .12s ease, filter .15s ease, background .15s ease;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary {
+  background: linear-gradient(135deg, #ffe0a0 0%, #f5c86b 42%, #dfa748 100%);
+  color: #2a1706;
+  border: 1px solid rgba(255, 233, 186, .8);
+  box-shadow: 0 10px 30px rgba(245, 200, 107, .25), inset 0 1px 0 rgba(255, 255, 255, .55);
+  font-weight: 800;
+}
+.btn-primary:active { filter: brightness(.95); }
+.btn-ghost { background: rgba(255, 255, 255, .035); color: var(--ink); }
+.btn-text { min-height: 38px; color: var(--dim); font-size: 13px; border: 0; background: none; }
+.btn-xl { min-height: 64px; border-radius: 18px; font-size: 19px; flex-direction: column; gap: 2px; }
+.btn-xl small { font-size: 11px; font-weight: 500; opacity: .6; letter-spacing: .12em; }
+.btn.wide { width: 100%; }
+.row { display: flex; align-items: center; }
+.row.gap { gap: 10px; }
+.row.gap > * { flex: 1; }
+.icon-btn {
+  width: 38px; height: 38px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .07);
+  font-size: 17px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ink);
+}
+
+.hint { font-size: 12.5px; color: var(--muted); line-height: 1.6; margin: 4px 0 10px; }
+
+/* ---------------- 标题 ---------------- */
+.title-screen {
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  padding-top: calc(16px + var(--safe-t));
+  overflow: hidden;
+}
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: .5;
+  pointer-events: none;
+  z-index: -1;
+}
+.orb-a { width: 260px; height: 260px; left: -90px; top: 8%; background: #5b2b8a; animation: orb 9s ease-in-out infinite; }
+.orb-b { width: 240px; height: 240px; right: -100px; bottom: 14%; background: #7a3d28; animation: orb 11s ease-in-out infinite reverse; }
+@keyframes orb {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(18px, -24px, 0) scale(1.12); }
+}
+
+.title-top { padding-top: 8px; }
+.micro { font-size: 9px; letter-spacing: .34em; color: var(--dim); }
+
+.brand { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0 0; }
+.brand-die {
+  width: 92px; height: 92px;
+  padding: 11px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 4px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #ffe7b4 0%, #f3c264 55%, #c8912f 100%);
+  box-shadow: 0 22px 45px rgba(245, 200, 107, .22), inset 0 2px 4px rgba(255, 255, 255, .7), inset 0 -5px 10px rgba(120, 70, 10, .3);
+  transform: rotate(-9deg);
+  animation: dieFloat 4.5s ease-in-out infinite;
+  margin-bottom: 10px;
+}
+@keyframes dieFloat {
+  0%, 100% { transform: rotate(-9deg) translateY(0); }
+  50% { transform: rotate(-6deg) translateY(-8px); }
+}
+.bp { border-radius: 50%; background: transparent; }
+.bp.on { background: #3a2108; box-shadow: inset 0 -1px 1px rgba(255, 255, 255, .25); }
+
+.brand h1 {
+  margin: 0;
+  font-size: clamp(38px, 11vw, 46px);
+  letter-spacing: .16em;
+  text-indent: .16em;
+  font-weight: 900;
+  background: linear-gradient(180deg, #fff6e2 0%, #f5c86b 48%, #b77d29 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(245, 200, 107, .22));
+}
+.tagline { margin: 6px 0 0; font-size: 13px; letter-spacing: .18em; color: #b9a9cf; }
+
+.feature-chips {
+  display: flex; gap: 7px; flex-wrap: wrap; justify-content: center;
+  margin: 14px 0 4px;
+}
+.feature-chips span {
+  font-size: 10.5px; padding: 6px 10px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  background: rgba(255, 255, 255, .03);
+  color: var(--muted); letter-spacing: .04em;
+}
+.title-actions { width: 100%; display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
+.title-foot {
+  width: 100%;
+  display: flex; flex-direction: column; gap: 4px;
+  font-size: 10.5px; color: var(--dim); letter-spacing: .04em;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, .05);
+}
+.title-foot .rec { color: var(--gold); letter-spacing: .08em; }
+.seed-line { font-size: 10.5px; color: var(--dim); letter-spacing: .06em; margin-top: 8px; }
+.seed-line b { color: var(--muted); font-weight: 600; }
+
+/* ---------------- 顶部栏 ---------------- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 0 8px;
+}
+.topbar-title { font-size: 15px; font-weight: 700; letter-spacing: .1em; }
+.seed-tag { font-size: 11px; color: var(--dim); letter-spacing: .08em; }
+
+.hud {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: 2px 0 8px;
+  flex-shrink: 0;
+}
+.hud-act { display: flex; flex-direction: column; gap: 2px; }
+.act-kicker { font-size: 9px; letter-spacing: .2em; color: var(--dim); }
+.act-title { font-size: 15px; font-weight: 800; letter-spacing: .12em; }
+.dots { display: flex; gap: 5px; margin-top: 5px; }
+.dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(255, 255, 255, .12);
+  transition: all .25s;
+}
+.dot.done { background: var(--mint); box-shadow: 0 0 6px rgba(124, 245, 213, .5); }
+.dot.cur { background: var(--gold); box-shadow: 0 0 8px rgba(245, 200, 107, .8); transform: scale(1.25); }
+.dot.boss { border-radius: 2px; }
+.hud-right { display: flex; align-items: center; gap: 8px; }
+.gold-chip {
+  font-size: 12px; font-weight: 700; color: var(--gold);
+  background: rgba(245, 200, 107, .08);
+  border: 1px solid rgba(245, 200, 107, .2);
+  padding: 6px 10px; border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.relic-btn {
+  font-size: 12px; color: var(--ink);
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .08);
+  padding: 6px 10px; border-radius: 999px;
+}
+
+/* ---------------- 选角 ---------------- */
+.hero-screen { gap: 2px; }
+.hero-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
+.hero-card {
+  position: relative;
+  width: 100%;
+  text-align: left;
+  padding: 13px 13px 11px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(255, 255, 255, .07) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+  transition: transform .15s ease, border-color .15s ease;
+  overflow: hidden;
+}
+.hero-card::before {
+  content: "";
+  position: absolute; left: 0; top: 12%; bottom: 12%;
+  width: 3px; border-radius: 3px;
+  background: var(--tone);
+  opacity: .8;
+}
+.hero-card:active { transform: scale(.985); border-color: rgba(245, 200, 107, .45); }
+.hero-head { display: flex; align-items: flex-start; gap: 11px; }
+.hero-emoji { font-size: 34px; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .5)); }
+.hero-id { flex: 1; min-width: 0; }
+.hero-id h3 { margin: 0; font-size: 17px; letter-spacing: .04em; display: flex; align-items: baseline; gap: 7px; }
+.hero-id h3 small { font-size: 11px; color: var(--tone); font-weight: 600; letter-spacing: .08em; }
+.hero-tag { font-style: normal; font-size: 8.5px; letter-spacing: .06em; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .04); padding: 2px 6px; border-radius: 999px; margin-left: 6px; color: var(--tone); opacity: .85; }
+.quote { margin: 3px 0 0; font-size: 10.5px; color: var(--dim); font-style: italic; }
+.hero-cta { font-size: 11px; color: var(--gold); letter-spacing: .06em; padding-top: 4px; }
+.hero-stats { display: flex; gap: 12px; margin: 9px 0 8px; font-size: 12px; color: #ded2ea; }
+.hero-stats span { background: rgba(0, 0, 0, .22); padding: 3px 8px; border-radius: 7px; }
+.hero-skill { background: rgba(0, 0, 0, .2); border-radius: 10px; padding: 7px 9px; }
+.skill-line { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; }
+.skill-line .cost { font-size: 10px; color: var(--gold); background: rgba(245, 200, 107, .1); padding: 2px 6px; border-radius: 999px; }
+.hero-skill p { margin: 3px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.hero-passive { margin-top: 7px; font-size: 10.5px; color: var(--muted); }
+.hero-relic { margin-top: 5px; font-size: 10.5px; color: var(--dim); }
+.hero-relic b { color: var(--gold); font-weight: 600; }
+
+/* ---------------- 地图 ---------------- */
+.map-screen { gap: 4px; }
+.map-body { position: relative; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.map-descent {
+  flex: 1; min-height: 60px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px;
+  opacity: .6; pointer-events: none; user-select: none;
+}
+.descent-die {
+  width: 42px; height: 42px; padding: 6px; border-radius: 10px;
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 2px;
+  background: linear-gradient(145deg, #fff4d8 0%, #f0c979 52%, #c9963e 100%);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .45), inset 0 1px 2px rgba(255, 255, 255, .8), inset 0 -3px 5px rgba(120, 70, 10, .25);
+  filter: drop-shadow(0 0 18px rgba(245, 200, 107, .25));
+  animation: dieFloat 5s ease-in-out infinite;
+}
+.descent-die .pip.on { background: #35200a; }
+.map-descent span { font-size: 9.5px; letter-spacing: .3em; color: var(--dim); }
+.map-flavor {
+  display: flex; align-items: center; gap: 13px;
+  padding: 14px 15px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, .06);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+}
+.act-glyph { font-size: 38px; filter: drop-shadow(0 0 14px rgba(245, 200, 107, .25)); }
+.map-flavor h2 { margin: 0; font-size: 18px; letter-spacing: .08em; }
+.map-flavor p { margin: 3px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.map-intel {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, .09);
+  background: rgba(0, 0, 0, .16);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.intel-label { font-size: 8.5px; letter-spacing: .2em; color: var(--dim); }
+.map-intel p { margin: 0; font-size: 10px; color: var(--muted); line-height: 1.6; }
+.map-whisper { margin: 4px 0 0; font-size: 10px; color: var(--dim); font-style: italic; text-align: center; letter-spacing: .04em; }
+.map-progress { font-size: 10.5px; color: var(--dim); letter-spacing: .1em; text-align: center; }
+.map-progress b { color: var(--gold); }
+.node-list { display: flex; flex-direction: column; gap: 10px; }
+.node-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(100% 120% at 0% 50%, rgba(245, 200, 107, .08), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+  text-align: left;
+  transition: transform .14s ease, border-color .14s ease;
+}
+.node-card:active { transform: scale(.98); border-color: rgba(245, 200, 107, .5); }
+.node-emoji { font-size: 30px; width: 42px; text-align: center; }
+.node-text { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.node-text b { font-size: 15px; letter-spacing: .06em; }
+.node-text small { font-size: 10.5px; color: var(--muted); }
+.node-go { color: var(--dim); font-size: 18px; }
+.node-elite { border-color: rgba(255, 107, 138, .25); background: radial-gradient(100% 120% at 0% 50%, rgba(255, 107, 138, .1), transparent 60%), linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015)); }
+.node-boss { border-color: rgba(255, 107, 138, .4); background: radial-gradient(120% 150% at 50% 50%, rgba(255, 60, 100, .16), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .02)); box-shadow: 0 0 30px rgba(255, 60, 100, .1); }
+.node-shop { border-color: rgba(124, 245, 213, .22); }
+.node-rest { border-color: rgba(255, 171, 74, .22); }
+.node-event { border-color: rgba(177, 140, 255, .22); }
+.node-treasure { border-color: rgba(245, 200, 107, .3); }
+
+.hero-mini {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .06);
+  background: rgba(0, 0, 0, .25);
+}
+.hero-mini-emoji { font-size: 24px; }
+.hero-mini-main { flex: 1; }
+.hero-mini-row { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; margin-bottom: 5px; }
+.hero-mini-row .muted { font-size: 10px; }
+.mini-hp { margin-left: auto; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.build-board {
+  padding: 10px 12px 11px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  background: linear-gradient(180deg, rgba(245, 200, 107, .055), rgba(255, 255, 255, .015));
+}
+.build-top { display: flex; align-items: baseline; justify-content: space-between; font-size: 12.5px; margin-bottom: 6px; }
+.build-name i { font-style: normal; font-size: 10px; color: var(--muted); margin-left: 3px; }
+.build-hp { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.build-board .hpbar { height: 7px; }
+.build-row { display: flex; align-items: center; gap: 11px; margin-top: 7px; font-size: 11px; color: var(--muted); }
+.build-relics { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 62%; }
+.build-relic {
+  font-size: 9px; color: var(--gold2); white-space: nowrap;
+  background: rgba(245, 200, 107, .07);
+  border: 1px solid rgba(245, 200, 107, .14);
+  padding: 2px 6px; border-radius: 999px;
+}
+.build-empty { font-size: 9.5px; color: var(--dim); }
+
+/* ---------------- 血条 ---------------- */
+.hpbar {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .45);
+  border: 1px solid rgba(255, 255, 255, .07);
+  overflow: hidden;
+}
+.hpbar i {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff5c7c, #ff9d6e);
+  box-shadow: 0 0 12px rgba(255, 107, 138, .35);
+  transition: width .35s cubic-bezier(.2, .8, .3, 1);
+}
+.hpbar.enemy i { background: linear-gradient(90deg, #ff4f6d, #ff8a5c); }
+.hpbar.player i { background: linear-gradient(90deg, #35d6a4, #9cf7c8); box-shadow: 0 0 12px rgba(80, 230, 170, .3); }
+.hpbar span {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
+  font-variant-numeric: tabular-nums;
+}
+.hpbar.mini { height: 7px; }
+.help-btn { width: 30px; padding: 6px 0; font-weight: 800; color: var(--gold); }
+
+/* ---------------- 战斗 ---------------- */
+.battle-screen { padding-bottom: calc(8px + var(--safe-b)); overflow: hidden; }
+.battle-main { flex: 1; display: flex; flex-direction: column; min-height: 0; gap: 6px; }
+.enemy-zone { flex: 1; min-height: 150px; display: flex; align-items: stretch; }
+.enemy-panel::before, .enemy-panel::after {
+  content: ""; position: absolute; width: 16px; height: 16px;
+  border-color: rgba(245, 200, 107, .32); border-style: solid;
+  pointer-events: none; z-index: 2;
+}
+.enemy-panel::before { left: 8px; top: 8px; border-width: 1px 0 0 1px; }
+.enemy-panel::after { right: 8px; bottom: 8px; border-width: 0 1px 1px 0; }
+.enemy-runes { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.enemy-runes i { position: absolute; border-radius: 50%; border: 1px solid rgba(245, 200, 107, .1); }
+.enemy-runes i:nth-child(1) { width: 150px; height: 150px; border-style: dashed; animation: spin 26s linear infinite; }
+.enemy-runes i:nth-child(2) { width: 205px; height: 205px; border-color: rgba(255, 107, 138, .1); }
+.enemy-runes i:nth-child(3) { width: 250px; height: 250px; border-color: rgba(255, 255, 255, .045); }
+.enemy-runes i:nth-child(4) { width: 6px; height: 6px; background: rgba(245, 200, 107, .5); border: 0; box-shadow: 0 0 12px rgba(245, 200, 107, .8); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.enemy-panel {
+  position: relative;
+  flex: 1;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 10px 14px 11px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 107, 138, .16);
+  background:
+    radial-gradient(90% 80% at 50% 10%, rgba(122, 37, 78, .35) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .012));
+  overflow: hidden;
+}
+.enemy-panel.danger { border-color: rgba(255, 70, 100, .45); animation: dangerPulse 1.8s ease-in-out infinite; }
+@keyframes dangerPulse {
+  0%, 100% { box-shadow: inset 0 0 40px rgba(255, 40, 80, .04); }
+  50% { box-shadow: inset 0 0 60px rgba(255, 40, 80, .13); }
+}
+.enemy-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+.enemy-name { font-weight: 700; letter-spacing: .08em; color: #ffd9dc; display: flex; align-items: center; gap: 6px; }
+.elite-tag, .boss-tag {
+  font-style: normal; font-size: 8.5px; letter-spacing: .12em;
+  padding: 2px 5px; border-radius: 4px;
+  background: rgba(255, 107, 138, .18); color: #ff9fb0;
+  border: 1px solid rgba(255, 107, 138, .3);
+}
+.boss-tag { background: rgba(255, 40, 80, .25); color: #ffc2ca; }
+.enemy-turn { color: var(--dim); font-size: 9.5px; letter-spacing: .1em; }
+.enemy-art-wrap { position: relative; display: flex; align-items: center; justify-content: center; flex: 1; min-height: 66px; }
+.enemy-halo {
+  position: absolute;
+  width: 130px; height: 130px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 80, 120, .18) 0%, transparent 65%);
+  animation: halo 3.4s ease-in-out infinite;
+}
+@keyframes halo { 0%, 100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.12); opacity: 1; } }
+.enemy-art {
+  position: relative;
+  font-size: clamp(72px, 25vw, 108px);
+  line-height: 1;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .55)) drop-shadow(0 0 18px rgba(255, 90, 120, .18));
+  animation: enemyFloat 4s ease-in-out infinite;
+}
+@keyframes enemyFloat {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-7px) rotate(1deg); }
+}
+.enemy-panel .hpbar { margin-top: 2px; }
+.enemy-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; min-height: 24px; }
+.intent {
+  font-size: 11px; font-weight: 600;
+  padding: 4px 9px; border-radius: 999px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .08);
+  white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+  max-width: 72%;
+}
+.intent.attack { color: #ffb3bd; background: rgba(255, 107, 138, .1); border-color: rgba(255, 107, 138, .25); }
+.intent.block { color: #9fd8ff; background: rgba(124, 199, 255, .09); border-color: rgba(124, 199, 255, .22); }
+.intent.buff { color: #d9c2ff; background: rgba(177, 140, 255, .1); border-color: rgba(177, 140, 255, .24); }
+.intent.heal { color: #9df7c8; background: rgba(124, 245, 213, .09); border-color: rgba(124, 245, 213, .22); }
+.intent.danger { animation: blink 1s ease-in-out infinite; }
+@keyframes blink { 50% { filter: brightness(1.5); } }
+.status-row { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+.status {
+  font-size: 10px; padding: 3px 6px; border-radius: 6px;
+  background: rgba(0, 0, 0, .3); border: 1px solid rgba(255, 255, 255, .07);
+  font-variant-numeric: tabular-nums;
+}
+.status.shield { color: #9fd8ff; }
+.status.burn { color: #ffab4a; }
+.status.str { color: #ffb3bd; }
+.status.jackpot { color: var(--gold); border-color: rgba(245, 200, 107, .3); }
+
+.battle-log {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 2px 4px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  display: flex; flex-direction: column; justify-content: flex-end;
+  overflow: hidden;
+}
+.battle-log p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .9; }
+.battle-log p:first-child { opacity: 1; }
+.log-good { color: #9df7c8; }
+.log-bad { color: #ff9fb0; }
+.log-quote { color: #b9a9cf; font-style: italic; }
+.log-info { color: var(--dim); }
+
+.player-zone {
+  flex-shrink: 0;
+  padding: 8px 12px 9px;
+  border-radius: 14px;
+  border: 1px solid rgba(124, 245, 213, .12);
+  background: linear-gradient(180deg, rgba(124, 245, 213, .045), rgba(255, 255, 255, .015));
+}
+.player-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; margin-bottom: 5px; }
+.player-name { font-weight: 700; letter-spacing: .05em; }
+.player-hp { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.player-meta { display: flex; gap: 10px; margin-top: 6px; font-size: 11px; color: var(--dim); }
+.stat { font-variant-numeric: tabular-nums; }
+.stat.on { color: var(--ink); }
+.player-zone .hpbar { height: 9px; }
+
+.dice-block { flex-shrink: 0; }
+.dice-row { display: flex; justify-content: center; gap: 9px; padding: 2px 0 4px; }
+.die {
+  position: relative;
+  width: clamp(46px, 13.6vw, 58px);
+  height: clamp(46px, 13.6vw, 58px);
+  padding: 7px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #fff4d8 0%, #f0c979 52%, #c9963e 100%);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, .4), inset 0 1px 2px rgba(255, 255, 255, .8), inset 0 -4px 6px rgba(120, 70, 10, .28);
+  transition: transform .14s ease, box-shadow .14s ease, opacity .2s;
+  transform: translateY(0);
+}
+.die:active { transform: translateY(2px) scale(.97); }
+.die .die-face {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2px;
+  width: 100%; height: 100%;
+}
+.pip { border-radius: 50%; background: transparent; }
+.pip.on { background: #35200a; box-shadow: inset 0 -1px 1px rgba(255, 255, 255, .3); }
+.die.sel {
+  transform: translateY(-7px);
+  box-shadow: 0 12px 22px rgba(0, 0, 0, .45), 0 0 0 2px var(--mint), 0 0 22px rgba(124, 245, 213, .45), inset 0 1px 2px rgba(255, 255, 255, .8);
+}
+.die.used { opacity: .28; filter: grayscale(.65); transform: scale(.92); }
+.die.used .pip.on { background: #4c3820; }
+.die.roll-in { animation: diceIn .36s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: var(--delay, 0ms); }
+@keyframes diceIn {
+  0% { transform: translateY(-26px) rotate(-24deg) scale(.7); opacity: 0; }
+  60% { opacity: 1; }
+  100% { transform: translateY(0) rotate(0) scale(1); opacity: 1; }
+}
+.dice-hint.warn { color: #ff9fb0; font-weight: 600; }
+.dice-hint {
+  text-align: center;
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: .04em;
+  min-height: 15px;
+}
+
+.actions { flex-shrink: 0; display: flex; flex-direction: column; gap: 7px; margin-top: 2px; }
+.act-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.act-btn {
+  display: flex; align-items: center; gap: 8px;
+  height: 50px;
+  padding: 0 11px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .065), rgba(255, 255, 255, .02));
+  text-align: left;
+  transition: transform .12s ease, border-color .12s;
+}
+.act-btn:active { transform: scale(.97); }
+.act-btn.attack { border-color: rgba(255, 171, 74, .22); }
+.act-btn.block { border-color: rgba(124, 199, 255, .22); }
+.act-btn.skill { border-color: rgba(177, 140, 255, .22); }
+.act-btn.reroll { border-color: rgba(124, 245, 213, .18); }
+.act-btn:disabled { opacity: .35; }
+.act-ico { font-size: 19px; }
+.act-txt { display: flex; flex-direction: column; font-size: 13px; font-weight: 700; letter-spacing: .04em; line-height: 1.15; }
+.act-txt small { font-size: 9px; font-weight: 500; color: var(--muted); letter-spacing: .04em; margin-top: 2px; }
+.end-btn {
+  height: 44px;
+  border-radius: 13px;
+  border: 1px solid rgba(245, 200, 107, .35);
+  background: linear-gradient(180deg, rgba(245, 200, 107, .16), rgba(245, 200, 107, .06));
+  color: var(--gold2);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  transition: all .15s;
+}
+.end-btn.warn { border-color: rgba(255, 171, 74, .2); color: #c9a879; }
+.end-btn.confirm { background: linear-gradient(180deg, rgba(255, 107, 138, .25), rgba(255, 107, 138, .1)); border-color: rgba(255, 107, 138, .5); color: #ffd0d8; }
+
+/* ---------------- 奇遇 ---------------- */
+.event-screen { gap: 0; }
+.event-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding-bottom: 20px; }
+.event-art { font-size: 58px; filter: drop-shadow(0 0 24px rgba(177, 140, 255, .3)); animation: enemyFloat 4.5s ease-in-out infinite; }
+.event-body h2 { margin: 2px 0 4px; font-size: 22px; letter-spacing: .12em; }
+.event-text { font-size: 12.5px; line-height: 1.75; color: var(--muted); max-width: 330px; margin: 0 0 10px; }
+.choices { width: 100%; display: flex; flex-direction: column; gap: 9px; }
+.choice {
+  display: flex; flex-direction: column; gap: 3px;
+  width: 100%;
+  padding: 13px 15px;
+  text-align: left;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .018));
+  transition: transform .13s, border-color .13s;
+}
+.choice:active { transform: scale(.985); border-color: rgba(245, 200, 107, .5); }
+.choice:disabled { opacity: .4; }
+.choice-main { font-size: 14px; font-weight: 700; letter-spacing: .04em; }
+.choice-desc { font-size: 10.5px; color: var(--muted); }
+.event-result {
+  width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(245, 200, 107, .18);
+  background: rgba(245, 200, 107, .05);
+  margin-bottom: 12px;
+}
+.event-result p { margin: 0; font-size: 13px; line-height: 1.8; color: #e8dcc4; }
+
+/* ---------------- 商店 ---------------- */
+.shop-body { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.shop-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: rgba(124, 245, 213, .04); border: 1px solid rgba(124, 245, 213, .14); }
+.shop-keeper { font-size: 34px; }
+.shop-head h2 { margin: 0; font-size: 17px; letter-spacing: .1em; }
+.shop-head p { margin: 3px 0 0; font-size: 11px; color: var(--muted); }
+.shop-list { display: flex; flex-direction: column; gap: 9px; }
+.shop-item {
+  display: flex; align-items: center; gap: 11px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  background: rgba(255, 255, 255, .035);
+}
+.shop-item.sold { opacity: .4; }
+.shop-emoji { font-size: 26px; width: 34px; text-align: center; }
+.shop-info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.shop-info b { font-size: 13.5px; }
+.shop-info small { font-size: 10px; color: var(--muted); }
+.buy-btn {
+  min-width: 74px; height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 200, 107, .3);
+  background: rgba(245, 200, 107, .1);
+  color: var(--gold2);
+  font-size: 12px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.buy-btn.poor { opacity: .4; }
+.buy-btn:disabled { opacity: .35; }
+
+/* ---------------- 休息 ---------------- */
+.rest-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding-bottom: 26px; }
+.campfire { font-size: 58px; filter: drop-shadow(0 0 28px rgba(255, 140, 50, .45)); animation: fire 1.6s ease-in-out infinite; }
+@keyframes fire { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.06) rotate(2deg); } }
+.rest-body h2 { margin: 0; font-size: 22px; letter-spacing: .14em; }
+
+/* ---------------- 奖励 ---------------- */
+.reward-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding-bottom: 10px; }
+.reward-head { text-align: center; padding: 6px 0 0; }
+.reward-glow { font-size: 42px; filter: drop-shadow(0 0 24px rgba(245, 200, 107, .4)); }
+.reward-head h2 { margin: 4px 0 2px; font-size: 19px; letter-spacing: .12em; }
+.reward-head p { margin: 0; font-size: 11px; color: var(--muted); }
+.relic-offers { display: flex; flex-direction: column; gap: 9px; }
+.relic-card {
+  position: relative;
+  display: flex; align-items: center; gap: 13px;
+  width: 100%;
+  padding: 14px;
+  text-align: left;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .015));
+  transition: transform .13s, border-color .13s;
+}
+.relic-card:active { transform: scale(.985); }
+.relic-card.rare { border-color: rgba(245, 200, 107, .4); background: radial-gradient(100% 120% at 0% 50%, rgba(245, 200, 107, .12), transparent 65%), linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015)); }
+.relic-emoji { font-size: 28px; width: 36px; text-align: center; }
+.relic-card b { display: block; font-size: 14px; letter-spacing: .04em; }
+.relic-card small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.rarity { position: absolute; right: 12px; top: 10px; font-size: 8.5px; letter-spacing: .1em; color: var(--dim); }
+.relic-card.rare .rarity { color: var(--gold); }
+
+/* ---------------- 结算 ---------------- */
+.end-screen { align-items: center; justify-content: center; text-align: center; gap: 4px; padding-bottom: 22px; }
+.end-glow {
+  position: absolute; width: 300px; height: 300px; border-radius: 50%;
+  top: 12%; filter: blur(60px); opacity: .5; pointer-events: none;
+}
+.end-screen.win .end-glow { background: radial-gradient(circle, rgba(245, 200, 107, .5), transparent 70%); }
+.end-screen.lose .end-glow { background: radial-gradient(circle, rgba(255, 60, 90, .3), transparent 70%); }
+.end-emoji { font-size: 64px; filter: drop-shadow(0 10px 26px rgba(0, 0, 0, .6)); animation: enemyFloat 4s ease-in-out infinite; }
+.end-screen h1 {
+  margin: 6px 0 0;
+  font-size: 30px; letter-spacing: .18em; text-indent: .18em;
+  background: linear-gradient(180deg, #fff6e2, #f5c86b 60%, #b77d29);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.end-screen.lose h1 { background: linear-gradient(180deg, #ffe2e7, #ff8fa4 60%, #b04a5e); -webkit-background-clip: text; background-clip: text; }
+.end-sub { margin: 4px 0 12px; font-size: 11.5px; color: var(--muted); letter-spacing: .06em; }
+.end-hero {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%;
+  padding: 9px 13px; margin-bottom: 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, .06);
+  background: rgba(255, 255, 255, .03);
+  font-size: 13px; letter-spacing: .04em;
+}
+.end-hero-emoji { font-size: 22px; }
+.end-relics { margin-left: auto; display: flex; gap: 6px; font-size: 17px; opacity: .9; }
+.end-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  width: 100%; gap: 6px; margin-bottom: 12px;
+}
+.end-stats div {
+  padding: 10px 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid rgba(255, 255, 255, .06);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.end-stats b { font-size: 18px; color: var(--gold2); font-variant-numeric: tabular-nums; }
+.end-stats span { font-size: 9px; color: var(--dim); }
+.end-seed { font-size: 10.5px; color: var(--dim); margin-bottom: 16px; letter-spacing: .04em; }
+.end-seed b { color: var(--muted); }
+.end-actions { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.wx-hint { margin: 10px 0 0; font-size: 10.5px; color: var(--mint); opacity: .85; }
+
+/* ---------------- 弹窗 ---------------- */
+#modal.open { align-items: center; justify-content: center; padding: 18px; background: rgba(4, 2, 8, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: fadeIn .18s ease; }
+@keyframes fadeIn { from { opacity: 0; } }
+.modal-card {
+  width: 100%; max-width: 400px;
+  max-height: 84%;
+  display: flex; flex-direction: column;
+  border-radius: 20px;
+  border: 1px solid rgba(245, 200, 107, .2);
+  background: linear-gradient(180deg, #1a1028, #0f081a);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .7);
+  padding: 16px;
+  animation: modalIn .25s cubic-bezier(.2, .9, .3, 1.1);
+}
+@keyframes modalIn { from { transform: translateY(16px) scale(.96); opacity: 0; } }
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.modal-head h2 { margin: 0; font-size: 17px; letter-spacing: .1em; }
+.modal-body { overflow-y: auto; font-size: 12px; line-height: 1.7; color: var(--muted); margin-bottom: 12px; }
+.modal-body p { margin: 0 0 8px; }
+.modal-body b { color: var(--ink); }
+.modal-body ul { margin: 0 0 10px; padding-left: 18px; }
+.modal-body li { margin-bottom: 5px; }
+.help-body li b { color: var(--gold2); }
+.relic-lines { display: flex; flex-direction: column; gap: 8px; }
+.relic-line { display: flex; gap: 10px; align-items: flex-start; }
+.relic-line span { font-size: 20px; line-height: 1.2; }
+.relic-line b { display: block; font-size: 12.5px; }
+.relic-line small { display: block; font-size: 10.5px; color: var(--dim); }
+.divider { height: 1px; background: rgba(255, 255, 255, .07); margin: 12px 0; }
+.share-text {
+  background: rgba(0, 0, 0, .3);
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #e8dcc4;
+  user-select: text;
+  -webkit-user-select: text;
+  word-break: break-all;
+}
+
+/* ---------------- 提示 & 特效 ---------------- */
+#toast {
+  left: 50%;
+  top: calc(6px + var(--safe-t));
+  transform: translate(-50%, -10px);
+  max-width: 86%;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(20, 12, 32, .94);
+  border: 1px solid rgba(245, 200, 107, .26);
+  color: var(--gold2);
+  font-size: 11.5px;
+  letter-spacing: .03em;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .5);
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.float {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: .02em;
+  color: #ff8a9c;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .8), 0 0 22px rgba(255, 80, 110, .4);
+  animation: floatUp .9s cubic-bezier(.2, .7, .3, 1) forwards;
+  white-space: nowrap;
+  z-index: 5;
+}
+.float.crit { font-size: 38px; color: #ffd27a; text-shadow: 0 2px 12px rgba(0, 0, 0, .85), 0 0 28px rgba(255, 190, 80, .6); }
+.float.hurt { color: #ff5c7c; }
+.float.heal { color: #8ef7c9; text-shadow: 0 2px 10px rgba(0, 0, 0, .8), 0 0 22px rgba(80, 240, 180, .4); }
+.float.block { color: #9fd8ff; font-size: 21px; }
+.float.blocked { color: #9fd8ff; font-size: 18px; }
+.float.burn { color: #ffab4a; }
+@keyframes floatUp {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(.7); }
+  20% { opacity: 1; transform: translate(-50%, -60%) scale(1.08); }
+  100% { opacity: 0; transform: translate(-50%, -180%) scale(1); }
+}
+
+.banner {
+  position: absolute;
+  left: 50%; top: 38%;
+  transform: translate(-50%, -50%);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: .2em;
+  color: var(--gold2);
+  text-shadow: 0 4px 20px rgba(0, 0, 0, .8), 0 0 34px rgba(245, 200, 107, .5);
+  animation: bannerIn 1.1s cubic-bezier(.2, .9, .3, 1) forwards;
+  white-space: nowrap;
+}
+.banner.red { color: #ff9fb0; text-shadow: 0 4px 20px rgba(0, 0, 0, .8), 0 0 34px rgba(255, 60, 90, .5); }
+.banner.purple { color: #d9c2ff; text-shadow: 0 4px 20px rgba(0, 0, 0, .8), 0 0 34px rgba(177, 140, 255, .5); }
+.banner.jackpot { font-size: 40px; color: #ffe3a6; letter-spacing: .3em; }
+@keyframes bannerIn {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  30% { transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -62%) scale(1.02); }
+}
+
+.shake { animation: shake .32s ease; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px) rotate(-.4deg); }
+  40% { transform: translateX(5px) rotate(.4deg); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+.hit { animation: hitFlash .32s ease; }
+@keyframes hitFlash {
+  0% { filter: brightness(1); }
+  30% { filter: brightness(1.35) saturate(1.2); }
+  100% { filter: brightness(1); }
+}
+
+/* ---------------- 小屏适配 ---------------- */
+@media (max-height: 700px) {
+  .brand-die { width: 72px; height: 72px; padding: 9px; border-radius: 18px; }
+  .brand h1 { font-size: 36px; }
+  .title-foot { display: none; }
+  .hero-card { padding: 10px 11px 9px; }
+  .hero-skill p { display: none; }
+  .event-art, .campfire { font-size: 46px; }
+  .enemy-art { font-size: 54px; }
+  .act-btn { height: 46px; }
+  .die { width: 46px; height: 46px; }
+}
+
+#rotate { display: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  #rotate {
+    position: fixed; inset: 0; z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    background: #07040d; color: var(--gold);
+    font-size: 13px; letter-spacing: .22em;
+  }
+}
+
+</style>
+</head>
+<body>
+<div id="rotate">请旋转手机 · 竖屏游玩</div>
+<div id="app">
+  <div id="screen"></div>
+  <div id="fx"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="modal"></div>
+</div>
+<script>
+/* 深渊骰子 · 单文件构建 2026-11-27 */
+(function(){
+"use strict";
+/* =========================================================
+   深渊骰子 · 核心引擎（纯逻辑，不碰 DOM）
+   ========================================================= */
+
+/* ---------------- 随机数 ---------------- */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+class RNG {
+  constructor(seed) {
+    this.seed = seed >>> 0;
+    this._f = mulberry32(this.seed);
+  }
+  next() { return this._f(); }
+  int(n) { return Math.floor(this.next() * n); }
+  range(a, b) { return a + this.int(b - a + 1); }
+  pick(arr) { return arr[this.int(arr.length)]; }
+  chance(p) { return this.next() < p; }
+  shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = this.int(i + 1);
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  weighted(items, weightOf) {
+    const total = items.reduce((n, it) => n + Math.max(0, weightOf(it)), 0);
+    if (total <= 0) return items[0];
+    let r = this.next() * total;
+    for (const it of items) {
+      r -= Math.max(0, weightOf(it));
+      if (r <= 0) return it;
+    }
+    return items[items.length - 1];
+  }
+}
+
+function randomSeed() {
+  return 1000 + Math.floor(Math.random() * 9000);
+}
+
+/* ---------------- 数值调参 ---------------- */
+const TUNE = { hp: 1.25, dmg: 1.15 };
+
+/* ---------------- 英雄 ---------------- */
+const HEROES = [
+  {
+    id: 'berserker', name: '巴尔克', title: '血斧', emoji: '🪓', tone: '#ff7a59',
+    maxHp: 56, power: 2, dice: 4, rerolls: 1,
+    skill: { name: '血怒', cost: 1, desc: '失去 3 点生命，本场战斗力量 + 骰值', short: '-3 生命 · 力量 +骰' },
+    passive: { name: '狂怒', desc: '生命低于一半时，攻击 +2' },
+    quote: '伤口越深，斧刃越亮。',
+  },
+  {
+    id: 'guardian', name: '塞拉', title: '铁壁', emoji: '🛡️', tone: '#7cc7ff',
+    maxHp: 56, power: 1, dice: 4, rerolls: 1,
+    skill: { name: '壁垒', cost: 2, desc: '获得 (两骰之和) × 1.5 的护甲', short: '护甲 = 骰和 ×1.5' },
+    passive: { name: '誓约', desc: '战斗第一回合获得 4 点护甲' },
+    quote: '只要我还站着，路就还在。',
+  },
+  {
+    id: 'pyromancer', name: '维恩', title: '灰烬', emoji: '🔮', tone: '#ffab4a',
+    maxHp: 52, power: 2, dice: 4, rerolls: 1,
+    skill: { name: '引燃', cost: 2, desc: '施加灼烧（两骰之和），并获得 3 护甲', short: '灼烧 +骰和 · 护甲 3' },
+    passive: { name: '余烬', desc: '灼烧每跳额外 +1 伤害' },
+    quote: '火焰会记得每一个名字。',
+  },
+  {
+    id: 'gambler', name: '卢克', title: '千面', emoji: '🎲', tone: '#b18cff',
+    maxHp: 50, power: 2, dice: 5, rerolls: 1,
+    skill: { name: '千术', cost: 1, desc: '免费重掷所有未用骰子；若出现 6，额外获得 1 颗骰子', short: '免费重掷 · 6→+骰' },
+    passive: { name: '手气', desc: '每场战斗第一次重掷不消耗次数' },
+    quote: '骰子从不骗人，人才会。',
+  },
+];
+
+/* ---------------- 遗物 ---------------- */
+const RELICS = {
+  grindstone: { name: '磨刀石', emoji: '🪨', rarity: 'common', desc: '攻击 +2', mods: { power: 2 } },
+  luckycoin: { name: '幸运币', emoji: '🪙', rarity: 'common', desc: '每回合重掷 +1 次', mods: { rerolls: 1 } },
+  bloodpact: { name: '血契护符', emoji: '🩸', rarity: 'common', desc: '每场战斗第一回合获得 6 护甲' },
+  thornmail: { name: '荆棘甲', emoji: '🌵', rarity: 'common', desc: '每次被攻击反弹 2 点伤害' },
+  giantheart: { name: '巨人之心', emoji: '❤️', rarity: 'common', desc: '生命上限 +8，并回复 8', mods: { maxHp: 8 } },
+  hunter: { name: '猎人印记', emoji: '🎯', rarity: 'common', desc: '对生命低于 30% 的敌人伤害 +3' },
+  embercore: { name: '灼热核心', emoji: '🔥', rarity: 'common', desc: '灼烧每跳额外 +2 伤害' },
+  hourglass: { name: '时之沙漏', emoji: '⏳', rarity: 'common', desc: '每场战斗第一次重掷不消耗次数' },
+  greed: { name: '贪婪之眼', emoji: '👁️', rarity: 'common', desc: '战斗金币奖励 +50%' },
+  abysseye: { name: '深渊之瞳', emoji: '🌌', rarity: 'common', desc: '回合开始时若骰中有 6，获得 4 护甲' },
+  bonecup: { name: '骨制骰盅', emoji: '🦴', rarity: 'rare', desc: '每回合多 1 颗骰子', mods: { dice: 1 } },
+  twinblade: { name: '双刃剑', emoji: '⚔️', rarity: 'rare', desc: '攻击 +5，但受到的伤害 +2', mods: { power: 5 } },
+  crown: { name: '深渊王冠', emoji: '👑', rarity: 'rare', desc: '生命上限 +10，攻击 +1', mods: { maxHp: 10, power: 1 } },
+  fang: { name: '吸血獠牙', emoji: '🦷', rarity: 'rare', desc: '每回合第一次攻击回复 2 生命' },
+  diehard: { name: '不灭骰魂', emoji: '💠', rarity: 'rare', desc: '每场战斗免疫一次致死伤害，并回复至 12 生命' },
+};
+const RELIC_IDS = Object.keys(RELICS);
+
+/* ---------------- 敌人 ---------------- */
+const ENEMIES = {
+  slime: {
+    name: '腐化史莱姆', emoji: '🟢', hp: 30, gold: 12, tier: 0, quote: '咕噜……咕噜……',
+    moves: [
+      { id: 'slam', name: '撞击', type: 'attack', dmg: 7, w: 3 },
+      { id: 'engulf', name: '吞噬', type: 'drain', dmg: 4, heal: 6, w: 2 },
+      { id: 'harden', name: '凝固', type: 'block', armor: 8, w: 1 },
+    ],
+  },
+  skeleton: {
+    name: '骸骨卫士', emoji: '💀', hp: 32, gold: 13, tier: 0, quote: '生者止步。',
+    moves: [
+      { id: 'blade', name: '骨刃', type: 'attack', dmg: 8, w: 3 },
+      { id: 'shield', name: '骨盾', type: 'block', armor: 9, w: 2 },
+      { id: 'heavy', name: '重劈', type: 'attack', dmg: 12, w: 1 },
+    ],
+  },
+  ghost: {
+    name: '赌场幽灵', emoji: '👻', hp: 26, gold: 16, tier: 0, quote: '再来一局嘛，就一局。',
+    moves: [
+      { id: 'claw', name: '挠击', type: 'attack', dmg: 6, w: 3 },
+      { id: 'wail', name: '尖啸', type: 'buff', str: 1, dmg: 4, w: 2 },
+      { id: 'steal', name: '偷窃', type: 'steal', dmg: 5, steal: 8, w: 1 },
+    ],
+  },
+  hound: {
+    name: '深渊猎犬', emoji: '🐺', hp: 38, gold: 18, tier: 1, quote: '它闻到了恐惧。',
+    moves: [
+      { id: 'bite', name: '撕咬', type: 'attack', dmg: 9, w: 3 },
+      { id: 'pounce', name: '连扑', type: 'attack', dmg: 5, hits: 2, w: 2 },
+      { id: 'howl', name: '嚎叫', type: 'buff', str: 2, armor: 4, w: 1 },
+    ],
+  },
+  gargoyle: {
+    name: '石像鬼', emoji: '🗿', hp: 46, gold: 19, tier: 1, quote: '石头也会流血。',
+    moves: [
+      { id: 'fist', name: '石拳', type: 'attack', dmg: 10, w: 3 },
+      { id: 'harden', name: '硬化', type: 'block', armor: 12, w: 2 },
+      { id: 'crush', name: '崩落', type: 'attack', dmg: 16, w: 1 },
+    ],
+  },
+  mage: {
+    name: '迷失法师', emoji: '🧙', hp: 34, gold: 20, tier: 1, quote: '你也是幻觉的一部分吗？',
+    moves: [
+      { id: 'bolt', name: '奥术箭', type: 'attack', dmg: 9, w: 3 },
+      { id: 'siphon', name: '虹吸', type: 'drain', dmg: 6, heal: 7, w: 2 },
+      { id: 'curse', name: '诅咒', type: 'buff', str: 2, dmg: 3, w: 1 },
+    ],
+  },
+  elemental: {
+    name: '烈焰元素', emoji: '🔥', hp: 44, gold: 22, tier: 2, quote: '燃烧，或者成为燃料。',
+    moves: [
+      { id: 'tongue', name: '火舌', type: 'attack', dmg: 10, w: 3 },
+      { id: 'burst', name: '爆燃', type: 'attack', dmg: 6, hits: 2, w: 2 },
+      { id: 'heat', name: '炽热', type: 'buff', str: 2, armor: 6, w: 1 },
+    ],
+  },
+  reaper: {
+    name: '深渊收割者', emoji: '☠️', hp: 54, gold: 24, tier: 2, quote: '名字，只是一个编号。',
+    moves: [
+      { id: 'scythe', name: '镰击', type: 'attack', dmg: 13, w: 3 },
+      { id: 'reap', name: '收割', type: 'drain', dmg: 8, hits: 2, heal: 0, w: 2 },
+      { id: 'dread', name: '恐惧', type: 'buff', str: 3, armor: 8, w: 1 },
+    ],
+  },
+  golem: {
+    name: '深渊魔像', emoji: '🪨', hp: 66, gold: 26, tier: 2, quote: '……',
+    moves: [
+      { id: 'smash', name: '重拳', type: 'attack', dmg: 14, w: 3 },
+      { id: 'wall', name: '岩壁', type: 'block', armor: 16, w: 2 },
+      { id: 'ruin', name: '崩碎', type: 'attack', dmg: 21, w: 1 },
+    ],
+  },
+  boss: {
+    name: '深渊之眼', emoji: '👁️', hp: 96, gold: 0, tier: 3, boss: true, quote: '你终于抬头看我了。',
+    moves: [
+      { id: 'gaze', name: '凝视', type: 'attack', dmg: 11, armor: 8, w: 2 },
+      { id: 'grasp', name: '深渊之握', type: 'attack', dmg: 15, w: 2 },
+      { id: 'devour', name: '吞噬', type: 'drain', dmg: 9, heal: 10, w: 1 },
+      { id: 'doom', name: '终焉', type: 'attack', dmg: 21, w: 0 },
+    ],
+  },
+};
+
+const POOLS = [
+  ['slime', 'skeleton', 'ghost'],
+  ['hound', 'gargoyle', 'mage'],
+  ['elemental', 'reaper', 'golem'],
+];
+
+const ACTS = [
+  { name: '荒废回廊', sub: '第一层', tone: '#7cf5d5' },
+  { name: '熔火深井', sub: '第二层', tone: '#ffab4a' },
+  { name: '深渊王座', sub: '第三层', tone: '#c084fc' },
+];
+
+const NODE_INFO = {
+  battle: { name: '战斗', emoji: '⚔️', desc: '未知的敌人' },
+  elite: { name: '精英', emoji: '👹', desc: '强敌 · 遗物奖励' },
+  event: { name: '奇遇', emoji: '❓', desc: '未知的抉择' },
+  shop: { name: '黑市', emoji: '🛒', desc: '金币换力量' },
+  rest: { name: '篝火', emoji: '🔥', desc: '恢复或强化' },
+  treasure: { name: '宝箱', emoji: '🎁', desc: '三选一遗物' },
+  boss: { name: '深渊之眼', emoji: '👁️', desc: '最终之战' },
+};
+
+/* ---------------- 奇遇事件 ---------------- */
+const EVENTS = [
+  {
+    id: 'gambler', title: '赌徒之魂', emoji: '🎲',
+    text: '雾气里坐着一个没有脸的赌徒，他把三颗骨骰推到你面前：“押一局？运气好的话，深渊也会对你笑。”',
+    choices: [
+      {
+        label: '押上 20 金币', desc: '50% 翻倍 · 50% 输光',
+        can: s => s.gold >= 20,
+        run: s => {
+          if (s.rng.chance(0.5)) { s.gold += 20; return '骰子停在 6。赌徒鼓了鼓掌，40 枚金币落进你的口袋。'; }
+          s.gold -= 20; return '骰子停在 2。赌徒收起金币，礼貌地鞠了一躬。';
+        },
+      },
+      {
+        label: '盯着他的脸', desc: '风险未知',
+        run: s => {
+          if (s.rng.chance(0.45)) { s.trainedPower += 2; recalc(s); return '雾气散开，赌徒没有脸。你却在骰盅里看见了自己的倒影——攻击 +2。'; }
+          s.hp = Math.max(1, s.hp - 6); return '赌徒笑了，你听见自己的骨头响了一声。失去 6 点生命。';
+        },
+      },
+      { label: '转身离开', desc: '安全', run: () => '你听见身后传来骰子落地的声音，越来越远。' },
+    ],
+  },
+  {
+    id: 'altar', title: '骰子祭坛', emoji: '🕯️',
+    text: '一座由骰子堆成的祭坛。每颗骰子都在缓慢转动，像是在等待一个代价。',
+    choices: [
+      {
+        label: '献祭 10 点生命', desc: '获得一件随机遗物',
+        can: s => s.hp > 10,
+        run: s => {
+          s.hp -= 10;
+          const id = grantRandomRelic(s);
+          return id ? `血渗进骰缝，祭坛吐出了「${RELICS[id].name}」。` : '祭坛沉默片刻，掉出一把金币。';
+        },
+      },
+      {
+        label: '偷走祭坛上的骰子', desc: '60% 得 35 金币 · 40% 受伤',
+        run: s => {
+          if (s.rng.chance(0.6)) { s.gold += 35; return '你抓起一把骰子就跑，身后传来石块崩塌的声音。+35 金币。'; }
+          s.hp = Math.max(1, s.hp - 9); return '骰子烫得像炭。你甩掉它们，掌心留下焦痕。失去 9 点生命。';
+        },
+      },
+      { label: '鞠躬离开', desc: '安全', run: () => '你朝祭坛鞠了一躬。骰子们停下了一瞬，又继续转动。' },
+    ],
+  },
+  {
+    id: 'spring', title: '古老泉水', emoji: '💧',
+    text: '一汪发出微光的泉水。水面上漂着几颗骰子，正慢慢地转。',
+    choices: [
+      {
+        label: '饮下泉水', desc: '回复 35% 生命',
+        run: s => {
+          const n = Math.round(s.maxHp * 0.35);
+          s.hp = Math.min(s.maxHp, s.hp + n);
+          return `泉水凉得刺骨，伤口却开始愈合。回复 ${n} 点生命。`;
+        },
+      },
+      {
+        label: '投入 15 金币', desc: '获得 1 次永久重掷',
+        can: s => s.gold >= 15,
+        run: s => {
+          s.gold -= 15; s.trainedRerolls += 1; recalc(s);
+          return '金币沉入水底，水面浮起一颗新的骰子。每回合重掷 +1。';
+        },
+      },
+      { label: '离开', desc: '安全', run: () => '你绕过泉水。身后的水面轻轻响了一下。' },
+    ],
+  },
+  {
+    id: 'merchant', title: '流浪商人', emoji: '🧳',
+    text: '一个背着巨大骰盅的商人拦住你：“遗物、情报、或者一条命，你买哪个？”',
+    choices: [
+      {
+        label: '花 30 金币买遗物', desc: '获得随机遗物',
+        can: s => s.gold >= 30,
+        run: s => {
+          s.gold -= 30;
+          const id = grantRandomRelic(s);
+          return id ? `商人从骰盅里摸出「${RELICS[id].name}」：“好眼光。”` : '商人摊了摊手：“没货了。”他把金币推了回来。';
+        },
+      },
+      {
+        label: '威胁他', desc: '70% 得 45 金币 · 30% 失去 12 生命',
+        run: s => {
+          if (s.rng.chance(0.7)) { s.gold += 45; return '商人叹了口气，把钱包丢给你。+45 金币。'; }
+          s.hp = Math.max(1, s.hp - 12); return '商人的影子比人先动。你捂着伤口，看着他消失在雾里。'; 
+        },
+      },
+      { label: '祝他生意兴隆', desc: '安全', run: () => '商人笑了：“深渊里，祝词比金币便宜。”' },
+    ],
+  },
+  {
+    id: 'whisper', title: '深渊低语', emoji: '🕳️',
+    text: '脚下的裂缝里传来低语。它知道你的名字，也知道你想要什么。',
+    choices: [
+      {
+        label: '接受低语', desc: '攻击 +3，生命上限 -6',
+        can: s => s.maxHp > 30,
+        run: s => {
+          s.trainedPower += 3; s.trainedHp -= 6; recalc(s); s.hp = Math.min(s.hp, s.maxHp);
+          return '低语钻进骨头里。你的手更稳了，但影子变薄了。攻击 +3，生命上限 -6。';
+        },
+      },
+      {
+        label: '捂住耳朵', desc: '获得 15 金币',
+        run: s => { s.gold += 15; return '你捂住耳朵往前走，低语变成了嘲笑。脚边多了 15 枚金币。'; },
+      },
+    ],
+  },
+  {
+    id: 'fatedice', title: '命运骰子', emoji: '🎰',
+    text: '一台锈迹斑斑的骰子机，投币口上刻着：<b>“只掷一次。”</b>',
+    choices: [
+      {
+        label: '掷一次', desc: '6 得遗物 · 4-5 得金币 · 1-3 受伤',
+        run: s => {
+          const v = s.rng.int(6) + 1;
+          if (v === 6) { const id = grantRandomRelic(s); return `骰子停在 6。机器吐出一件遗物${id ? `：「${RELICS[id].name}」` : ''}。`; }
+          if (v >= 4) { s.gold += 30; return `骰子停在 ${v}。机器吐出一把金币。+30 金币。`; }
+          s.hp = Math.max(1, s.hp - 8);
+          return `骰子停在 ${v}。机器尖叫着咬了你一口。失去 8 点生命。`;
+        },
+      },
+      { label: '不碰它', desc: '安全', run: () => '你从机器旁走过。它在你身后自己转了一下。' },
+    ],
+  },
+  {
+    id: 'forge', title: '铁匠铺', emoji: '🔨',
+    text: '一个没有主人的铁匠铺，炉火还亮着。墙上挂满了刻着骰子的刀。',
+    choices: [
+      {
+        label: '磨砺武器', desc: '攻击 +2',
+        run: s => { s.trainedPower += 2; recalc(s); return '火星四溅。你的武器轻了一点，也快了一点。攻击 +2。'; },
+      },
+      {
+        label: '加固护甲', desc: '生命上限 +6，回复 6',
+        run: s => { s.trainedHp += 6; recalc(s); s.hp = Math.min(s.maxHp, s.hp + 6); return '铁匠铺的锤子自己敲了三下。生命上限 +6。'; },
+      },
+      { label: '离开', desc: '安全', run: () => '你离开时，炉火熄了。' },
+    ],
+  },
+  {
+    id: 'chest', title: '迷雾宝箱', emoji: '🧰',
+    text: '一只上锁的箱子，锁孔的形状是一颗骰子。箱子里面传来轻微的呼吸声。',
+    choices: [
+      {
+        label: '撬开它', desc: '65% 得遗物 · 35% 受伤',
+        run: s => {
+          if (s.rng.chance(0.65)) { const id = grantRandomRelic(s); return id ? `箱子里躺着「${RELICS[id].name}」。呼吸声停了。` : '箱子里只有一把金币。'; }
+          s.hp = Math.max(1, s.hp - 10); return '箱子咬住了你的手。失去 10 点生命。';
+        },
+      },
+      { label: '离开', desc: '安全', run: () => '你后退两步。箱子里的呼吸声变大了。' },
+    ],
+  },
+];
+
+/* ---------------- 工具 ---------------- */
+function hasRelic(s, id) { return s.relics.includes(id); }
+
+function recalc(s) {
+  const h = s.hero;
+  if (!h) return;
+  let power = h.power + (s.trainedPower || 0);
+  let dice = h.dice;
+  let rerolls = h.rerolls + (s.trainedRerolls || 0);
+  let maxHp = h.maxHp + (s.trainedHp || 0);
+  for (const id of s.relics) {
+    const m = RELICS[id].mods;
+    if (!m) continue;
+    power += m.power || 0; dice += m.dice || 0; rerolls += m.rerolls || 0; maxHp += m.maxHp || 0;
+  }
+  s.power = power;
+  s.diceCount = Math.max(1, dice);
+  s.maxRerolls = Math.max(0, rerolls);
+  s.maxHp = Math.max(10, maxHp);
+  if (s.hp > s.maxHp) s.hp = s.maxHp;
+}
+
+function addRelic(s, id) {
+  if (!RELICS[id] || s.relics.includes(id)) return false;
+  const before = s.maxHp || 0;
+  s.relics.push(id);
+  recalc(s);
+  if (s.maxHp > before) s.hp = Math.min(s.maxHp, s.hp + (s.maxHp - before));
+  return true;
+}
+
+function unownedRelics(s) {
+  return RELIC_IDS.filter(id => !s.relics.includes(id));
+}
+
+function grantRandomRelic(s) {
+  const pool = unownedRelics(s);
+  if (!pool.length) { s.gold += 30; return null; }
+  const weights = pool.map(id => RELICS[id].rarity === 'rare' ? 0.35 : 1);
+  const id = s.rng.weighted(pool, it => weights[pool.indexOf(it)]);
+  addRelic(s, id);
+  return id;
+}
+
+function offerRelics(s, n) {
+  const pool = s.rng.shuffle(unownedRelics(s));
+  const commons = pool.filter(id => RELICS[id].rarity === 'common');
+  const rares = pool.filter(id => RELICS[id].rarity === 'rare');
+  const out = [];
+  if (rares.length && s.rng.chance(0.55)) out.push(rares.shift());
+  for (const id of commons) { if (out.length >= n) break; out.push(id); }
+  for (const id of rares) { if (out.length >= n) break; out.push(id); }
+  return out.slice(0, n);
+}
+
+/* ---------------- 开局 ---------------- */
+function createRun(seed) {
+  const rng = new RNG(seed);
+  const picks = rng.shuffle(HEROES).slice(0, 3);
+  const startingRelics = rng.shuffle(RELIC_IDS.filter(id => RELICS[id].rarity === 'common'));
+  const choices = picks.map((h, i) => ({ heroId: h.id, relicId: startingRelics[i] }));
+  return {
+    seed, rng, phase: 'title',
+    choices, hero: null,
+    hp: 0, maxHp: 0, power: 0, diceCount: 0, maxRerolls: 0,
+    gold: 35, relics: [], trainedPower: 0, trainedHp: 0, trainedRerolls: 0,
+    map: null, battle: null, event: null, shop: null, rest: null, reward: null, end: null,
+    stats: { kills: 0, elites: 0, goldEarned: 0, damageTaken: 0, turns: 0 },
+    toast: null,
+  };
+}
+
+function beginRun(s) {
+  if (s.phase === 'title') s.phase = 'hero';
+}
+
+function pickHero(s, index) {
+  const c = s.choices[index];
+  if (!c) return [];
+  const def = HEROES.find(h => h.id === c.heroId);
+  s.hero = { ...def };
+  s.relics = [];
+  s.trainedPower = 0; s.trainedHp = 0; s.trainedRerolls = 0;
+  s.gold = 35;
+  s.stats = { kills: 0, elites: 0, goldEarned: 0, damageTaken: 0, turns: 0 };
+  s.hp = def.maxHp; s.maxHp = def.maxHp;
+  addRelic(s, c.relicId);
+  recalc(s);
+  s.hp = s.maxHp;
+  s.map = genMap(s);
+  s.phase = 'map';
+  return [];
+}
+
+/* ---------------- 地图 ---------------- */
+function genMap(s) {
+  const layout = [
+    { act: 0, types: ['battle', 'event'] },
+    { act: 0, types: ['battle', 'event', 'treasure'] },
+    { act: 1, types: ['elite', 'event', 'shop'] },
+    { act: 1, types: ['rest', 'treasure'] },
+    { act: 2, types: ['battle', 'elite'] },
+    { act: 2, types: ['rest', 'shop', 'event'] },
+    { act: 2, types: ['boss'] },
+  ];
+  const rows = layout.map(row => {
+    const types = s.rng.shuffle(row.types.slice());
+    return {
+      act: row.act,
+      options: types.map(type => ({
+        type,
+        enemyId: type === 'battle' || type === 'elite' ? s.rng.pick(POOLS[row.act]) : (type === 'boss' ? 'boss' : null),
+      })),
+    };
+  });
+  return { rows, index: 0, path: [], usedEvents: [] };
+}
+
+function chooseNode(s, i) {
+  if (s.phase !== 'map' || !s.map) return [];
+  const row = s.map.rows[s.map.index];
+  if (!row) return [];
+  const node = row.options[i];
+  if (!node) return [];
+  s.map.path.push(node.type);
+  s.map.lastNode = node;
+  switch (node.type) {
+    case 'battle': return startBattle(s, node.enemyId, 'normal');
+    case 'elite': return startBattle(s, node.enemyId, 'elite');
+    case 'boss': return startBattle(s, 'boss', 'boss');
+    case 'event': openEvent(s); return [];
+    case 'shop': openShop(s); return [];
+    case 'rest': s.phase = 'rest'; s.rest = { done: false }; return [];
+    case 'treasure': openReward(s, 'treasure'); return [];
+    default: return [];
+  }
+}
+
+function advance(s) {
+  s.battle = null; s.event = null; s.shop = null; s.rest = null; s.reward = null;
+  if (!s.map) return;
+  s.map.index += 1;
+  if (s.map.index >= s.map.rows.length) { endRun(s, 'victory'); return; }
+  s.phase = 'map';
+}
+
+/* ---------------- 战斗 ---------------- */
+function startBattle(s, enemyId, kind) {
+  const def = ENEMIES[enemyId];
+  if (!def) return [];
+  const elite = kind === 'elite';
+  const scale = elite ? 1.45 : 1;
+  const dmgScale = elite ? 1.12 : 1;
+  const maxHp = Math.round(def.hp * scale * TUNE.hp);
+  const enemy = {
+    id: enemyId, def, name: def.name, emoji: def.emoji, hp: maxHp, maxHp,
+    armor: 0, burn: 0, strength: 0, dmgScale, enraged: false, lastMove: null, intent: null, boss: !!def.boss,
+  };
+  let gold = Math.max(6, Math.round((def.gold || 0) + (s.map ? s.map.index * 3 : 0) + s.rng.int(5)));
+  if (elite) gold = Math.round(gold * 1.7);
+  const b = {
+    enemy, dice: [], rerollsLeft: 0, strength: 0, armor: 0, allSame: false,
+    turn: 0, over: false, log: [], nodeType: kind, rewardGold: gold, burn: 0,
+    freeReroll: false, fangUsed: false, diehardUsed: false,
+  };
+  s.battle = b;
+  s.phase = 'battle';
+  b.freeReroll = hasRelic(s, 'hourglass') || s.hero.id === 'gambler';
+  pushLog(b, def.quote || '', 'quote');
+  startPlayerTurn(s);
+  return [];
+}
+
+function hasTriple(dice) {
+  if (dice.length < 3) return false;
+  const count = {};
+  for (const d of dice) count[d.v] = (count[d.v] || 0) + 1;
+  return Object.values(count).some(n => n >= 3);
+}
+
+function startPlayerTurn(s) {
+  const b = s.battle;
+  if (!b) return;
+  b.turn += 1;
+  b.armor = 0;
+  if (b.turn === 1) {
+    if (hasRelic(s, 'bloodpact')) b.armor += 6;
+    if (s.hero.id === 'guardian') b.armor += 4;
+  }
+  const n = s.diceCount;
+  b.dice = [];
+  for (let i = 0; i < n; i++) b.dice.push({ v: s.rng.int(6) + 1, used: false, sel: false });
+  b.allSame = hasTriple(b.dice);
+  b.rerollsLeft = s.maxRerolls;
+  b.fangUsed = false;
+  b.sleightBonus = false;
+  b.skillUsed = false;
+  if (hasRelic(s, 'abysseye') && b.dice.some(d => d.v === 6)) b.armor += 4;
+  const e = b.enemy;
+  if (e.boss && !e.enraged && e.hp <= e.maxHp * 0.5) {
+    e.enraged = true;
+    e.strength += 3;
+    e.armor += 10;
+    pushLog(b, '深渊之眼睁大了。它愤怒了！', 'bad');
+  }
+  b.intent = pickIntent(s);
+  s.stats.turns += 1;
+  if (b.allSame) pushLog(b, '三条！本回合攻击伤害 ×1.3', 'good');
+}
+
+function pushLog(b, text, cls) {
+  if (!b) return;
+  b.log.unshift({ text, cls: cls || 'info' });
+  if (b.log.length > 12) b.log.pop();
+}
+
+function pickIntent(s) {
+  const b = s.battle, e = b.enemy;
+  const def = e.def;
+  if (def.boss && b.turn > 1 && b.turn % 4 === 0) {
+    const doom = def.moves.find(m => m.id === 'doom');
+    if (doom) return prepIntent(s, doom);
+  }
+  let pool = def.moves.filter(m => m.id !== e.lastMove || def.moves.length === 1);
+  if (!pool.length) pool = def.moves.slice();
+  if (e.hp < e.maxHp * 0.35) {
+    pool = pool.map(m => (m.type === 'drain' || m.type === 'heal') ? { ...m, w: (m.w || 1) * 3 } : m);
+  }
+  const move = s.rng.weighted(pool, m => (m.w === undefined ? 1 : m.w));
+  return prepIntent(s, move);
+}
+
+function prepIntent(s, m) {
+  const e = s.battle.enemy;
+  const dmg = m.dmg ? Math.round(m.dmg * e.dmgScale * TUNE.dmg) + e.strength : 0;
+  return {
+    id: m.id, name: m.name, type: m.type, dmg,
+    hits: m.hits || 1,
+    armor: m.armor ? Math.round(m.armor * (e.dmgScale > 1 ? 1.1 : 1)) : 0,
+    heal: m.heal || 0, str: m.str || 0, steal: m.steal || 0,
+  };
+}
+
+function selectDie(s, i) {
+  const b = s.battle;
+  if (!b) return;
+  const d = b.dice[i];
+  if (!d || d.used) return;
+  d.sel = !d.sel;
+  const sel = b.dice.filter(x => x.sel && !x.used);
+  if (sel.length > 2) sel.slice(0, sel.length - 2).forEach(x => { x.sel = false; });
+}
+
+function reroll(s) {
+  const b = s.battle;
+  if (!b) return [];
+  if (b.rerollsLeft <= 0 && !b.freeReroll) return [{ k: 'toast', text: '重掷次数用完了' }];
+  let pool = b.dice.filter(d => !d.used && d.sel);
+  if (!pool.length) pool = b.dice.filter(d => !d.used);
+  if (!pool.length) return [{ k: 'toast', text: '没有可重掷的骰子' }];
+  if (b.freeReroll) b.freeReroll = false;
+  else b.rerollsLeft -= 1;
+  pool.forEach(d => { d.v = s.rng.int(6) + 1; d.sel = false; });
+  b.allSame = hasTriple(b.dice);
+  pushLog(b, `重掷 ${pool.length} 颗骰子${b.allSame ? '，三条！' : ''}`, 'info');
+  return [{ k: 'roll', val: pool.length }, ...(b.allSame ? [{ k: 'jackpot' }] : [])];
+}
+
+function chooseDice(s, cost) {
+  const b = s.battle;
+  const sel = b.dice.filter(d => d.sel && !d.used);
+  if (sel.length === cost) return sel;
+  if (sel.length > 0) return null;
+  const avail = b.dice.filter(d => !d.used).slice().sort((x, y) => y.v - x.v);
+  if (avail.length < cost) return null;
+  const pick = avail.slice(0, cost);
+  pick.forEach(d => { d.sel = true; });
+  return pick;
+}
+
+function calcAttack(s, die) {
+  const b = s.battle;
+  let dmg = die.v + s.power + b.strength;
+  const crit = die.v === 6;
+  if (crit) dmg = Math.round(dmg * 1.5);
+  if (b.allSame) dmg = Math.round(dmg * 1.3);
+  if (hasRelic(s, 'hunter') && b.enemy.hp < b.enemy.maxHp * 0.3) dmg += 3;
+  if (s.hero.id === 'berserker' && s.hp < s.maxHp / 2) dmg += 2;
+  return { dmg, crit };
+}
+
+function damageEnemy(s, dmg, opts) {
+  const e = s.battle.enemy;
+  let absorbed = 0;
+  if (!opts || !opts.pierce) {
+    absorbed = Math.min(e.armor, dmg);
+    e.armor -= absorbed;
+  }
+  const actual = Math.max(0, dmg - absorbed);
+  e.hp = Math.max(0, e.hp - actual);
+  if (!opts || !opts.silent) s.stats.damageDealt = (s.stats.damageDealt || 0) + actual;
+  return { actual, absorbed };
+}
+
+function damagePlayer(s, amount, evts) {
+  const b = s.battle;
+  if (!b) return 0;
+  let dmg = amount;
+  if (hasRelic(s, 'twinblade')) dmg += 2;
+  const absorbed = Math.min(b.armor, dmg);
+  b.armor -= absorbed;
+  dmg -= absorbed;
+  if (dmg <= 0) return 0;
+  if (hasRelic(s, 'diehard') && !b.diehardUsed && s.hp - dmg <= 0) {
+    b.diehardUsed = true;
+    s.hp = Math.min(s.maxHp, 12);
+    evts.push({ k: 'banner', text: '不灭骰魂！', tone: 'gold' });
+    return 0;
+  }
+  s.hp -= dmg;
+  s.stats.damageTaken += dmg;
+  return dmg;
+}
+
+function healPlayer(s, n, evts) {
+  const before = s.hp;
+  s.hp = Math.min(s.maxHp, s.hp + n);
+  const healed = s.hp - before;
+  if (healed > 0 && evts) evts.push({ k: 'heal', target: 'player', val: healed });
+  return healed;
+}
+
+function act(s, kind) {
+  const b = s.battle;
+  if (!b || s.phase !== 'battle') return [];
+  if (b.over) return [];
+  const avail = b.dice.filter(d => !d.used);
+  if (!avail.length) return [{ k: 'toast', text: '没有骰子可用了' }];
+  const evts = [];
+  if (kind === 'reroll') return reroll(s);
+
+  if (kind === 'attack') {
+    const ds = chooseDice(s, 1);
+    if (!ds) {
+      const n = b.dice.filter(d => d.sel && !d.used).length;
+      return [{ k: 'toast', text: n > 1 ? '攻击只需 1 颗骰子' : '请先选择 1 颗骰子' }];
+    }
+    const die = ds[0];
+    die.used = true; die.sel = false;
+    const { dmg, crit } = calcAttack(s, die);
+    const res = damageEnemy(s, dmg);
+    pushLog(b, `攻击 ${die.v} 点${crit ? '（暴击）' : ''} · 造成 ${res.actual} 伤害`, 'good');
+    evts.push({ k: 'dmg', target: 'enemy', val: res.actual, crit, absorbed: res.absorbed });
+    if (hasRelic(s, 'fang') && !b.fangUsed) {
+      b.fangUsed = true;
+      healPlayer(s, 2, evts);
+    }
+    if (b.enemy.hp <= 0) return winBattle(s, evts);
+    return evts;
+  }
+
+  if (kind === 'block') {
+    const ds = chooseDice(s, 1);
+    if (!ds) {
+      const n = b.dice.filter(d => d.sel && !d.used).length;
+      return [{ k: 'toast', text: n > 1 ? '格挡只需 1 颗骰子' : '请先选择 1 颗骰子' }];
+    }
+    const die = ds[0];
+    die.used = true; die.sel = false;
+    const val = die.v + 2;
+    b.armor += val;
+    pushLog(b, `格挡 +${val}`, 'info');
+    evts.push({ k: 'block', target: 'player', val });
+    return evts;
+  }
+
+  if (kind === 'skill') {
+    const sk = s.hero.skill;
+    if (b.skillUsed) return [{ k: 'toast', text: '本回合已经使用过技能' }];
+    if (s.hero.id === 'berserker' && s.hp <= 3) return [{ k: 'toast', text: '生命太低，无法使用血怒' }];
+    const ds = chooseDice(s, sk.cost);
+    if (!ds) return [{ k: 'toast', text: `需要选中 ${sk.cost} 颗骰子` }];
+    ds.forEach(d => { d.used = true; d.sel = false; });
+    b.skillUsed = true;
+    const sum = ds.reduce((n, d) => n + d.v, 0);
+    const e = b.enemy;
+
+    if (s.hero.id === 'berserker') {
+      s.hp -= 3;
+      b.strength += sum;
+      pushLog(b, `血怒 · 失去 3 生命，力量 +${sum}`, 'good');
+      evts.push({ k: 'selfdmg', target: 'player', val: 3 });
+      evts.push({ k: 'banner', text: `力量 +${sum}`, tone: 'red' });
+      if (s.hp <= 0) return loseBattle(s, evts);
+      return evts;
+    }
+    if (s.hero.id === 'guardian') {
+      const val = Math.round(sum * 1.5);
+      b.armor += val;
+      pushLog(b, `壁垒 · 护甲 +${val}`, 'good');
+      evts.push({ k: 'block', target: 'player', val });
+      return evts;
+    }
+    if (s.hero.id === 'pyromancer') {
+      b.burn += sum;
+      b.armor += 3;
+      pushLog(b, `引燃 · 灼烧 +${sum}，护甲 +3`, 'good');
+      evts.push({ k: 'burn', target: 'enemy', val: sum, apply: true });
+      evts.push({ k: 'block', target: 'player', val: 3 });
+      return evts;
+    }
+    if (s.hero.id === 'gambler') {
+      const unused = b.dice.filter(d => !d.used);
+      unused.forEach(d => { d.v = s.rng.int(6) + 1; d.sel = false; });
+      let extra = false;
+      if (!b.sleightBonus && unused.some(d => d.v === 6)) {
+        b.sleightBonus = true;
+        b.dice.push({ v: s.rng.int(6) + 1, used: false, sel: false });
+        extra = true;
+      }
+      b.allSame = hasTriple(b.dice);
+      pushLog(b, `千术 · 重掷 ${unused.length} 颗${extra ? '，额外获得 1 颗骰子' : ''}`, 'good');
+      evts.push({ k: 'roll', val: unused.length });
+      if (extra) evts.push({ k: 'banner', text: '额外骰子！', tone: 'purple' });
+      if (b.allSame) evts.push({ k: 'jackpot' });
+      return evts;
+    }
+  }
+
+  return [];
+}
+
+function endTurn(s, force) {
+  const b = s.battle;
+  if (!b || s.phase !== 'battle') return [];
+  if (b.over) return [];
+  const unused = b.dice.filter(d => !d.used).length;
+  if (unused > 0 && !force) return [{ k: 'confirmEnd', left: unused }];
+
+  const evts = [];
+  const e = b.enemy;
+  const intent = b.intent;
+  e.armor = 0;
+
+  if (intent.type === 'attack' || intent.type === 'drain' || intent.type === 'steal') {
+    for (let i = 0; i < (intent.hits || 1); i++) {
+      const dealt = damagePlayer(s, intent.dmg, evts);
+      evts.push({ k: 'hurt', val: dealt });
+      pushLog(b, `${e.name} 的「${intent.name}」造成 ${dealt} 伤害`, 'bad');
+      if (hasRelic(s, 'thornmail')) {
+        const r = damageEnemy(s, 2, { silent: true });
+        evts.push({ k: 'dmg', target: 'enemy', val: r.actual, thorn: true });
+        if (e.hp <= 0) break;
+      }
+      if (s.hp <= 0) break;
+    }
+    if (intent.heal > 0 && e.hp > 0) {
+      const before = e.hp;
+      e.hp = Math.min(e.maxHp, e.hp + intent.heal);
+      evts.push({ k: 'heal', target: 'enemy', val: e.hp - before });
+      pushLog(b, `${e.name} 回复 ${e.hp - before} 生命`, 'bad');
+    }
+    if (intent.steal > 0) {
+      const st = Math.min(s.gold, intent.steal);
+      s.gold -= st;
+      evts.push({ k: 'steal', val: st });
+      pushLog(b, `${e.name} 偷走了 ${st} 金币`, 'bad');
+    }
+    if (intent.armor > 0 && e.hp > 0) {
+      e.armor += intent.armor;
+      evts.push({ k: 'block', target: 'enemy', val: intent.armor });
+      pushLog(b, `${e.name} 获得 ${intent.armor} 护甲`, 'bad');
+    }
+  } else if (intent.type === 'block') {
+    e.armor += intent.armor;
+    evts.push({ k: 'block', target: 'enemy', val: intent.armor });
+    pushLog(b, `${e.name} 获得 ${intent.armor} 护甲`, 'bad');
+  } else if (intent.type === 'heal') {
+    const before = e.hp;
+    e.hp = Math.min(e.maxHp, e.hp + intent.heal);
+    evts.push({ k: 'heal', target: 'enemy', val: e.hp - before });
+    pushLog(b, `${e.name} 回复 ${e.hp - before} 生命`, 'bad');
+  } else if (intent.type === 'buff') {
+    if (intent.dmg) {
+      const dealt = damagePlayer(s, intent.dmg, evts);
+      evts.push({ k: 'hurt', val: dealt });
+      pushLog(b, `${e.name} 的「${intent.name}」造成 ${dealt} 伤害`, 'bad');
+    }
+    if (intent.armor) { e.armor += intent.armor; evts.push({ k: 'block', target: 'enemy', val: intent.armor }); }
+    if (intent.str) {
+      e.strength += intent.str;
+      evts.push({ k: 'banner', text: `${e.name} 强化 +${intent.str}`, tone: 'red' });
+      pushLog(b, `${e.name} 力量 +${intent.str}`, 'bad');
+    }
+  }
+  e.lastMove = intent.id;
+
+  if (e.hp > 0 && b.burn > 0) {
+    let bd = b.burn + (s.hero.id === 'pyromancer' ? 1 : 0) + (hasRelic(s, 'embercore') ? 2 : 0);
+    const r = damageEnemy(s, bd, { silent: true, pierce: true });
+    evts.push({ k: 'burn', target: 'enemy', val: r.actual });
+    pushLog(b, `灼烧造成 ${r.actual} 伤害`, 'good');
+    b.burn = Math.max(0, b.burn - 2);
+  }
+
+  if (s.hp <= 0) return loseBattle(s, evts);
+  if (e.hp <= 0) return winBattle(s, evts);
+  startPlayerTurn(s);
+  evts.push({ k: 'newTurn', turn: b.turn });
+  if (s.battle && s.battle.allSame) evts.push({ k: 'jackpot' });
+  return evts;
+}
+
+function winBattle(s, evts) {
+  const b = s.battle;
+  if (!b) return evts;
+  b.over = true;
+  s.stats.kills += 1;
+  const kind = b.nodeType;
+  if (kind === 'elite') s.stats.elites += 1;
+  let gold = b.rewardGold;
+  if (gold > 0 && hasRelic(s, 'greed')) gold = Math.round(gold * 1.5);
+  if (gold > 0) {
+    s.gold += gold;
+    s.stats.goldEarned += gold;
+    evts.push({ k: 'gold', val: gold });
+    pushLog(b, `战斗胜利，获得 ${gold} 金币`, 'good');
+  }
+  evts.push({ k: 'win' });
+  s.battle = null;
+  if (kind === 'boss') { endRun(s, 'victory'); return evts; }
+  if (kind === 'elite') { openReward(s, 'elite'); return evts; }
+  advance(s);
+  return evts;
+}
+
+function loseBattle(s, evts) {
+  evts.push({ k: 'lose' });
+  const b = s.battle;
+  if (b) pushLog(b, '你倒下了。', 'bad');
+  endRun(s, 'defeat');
+  return evts;
+}
+
+function endRun(s, result) {
+  s.phase = 'end';
+  s.hp = Math.max(0, s.hp);
+  s.battle = null;
+  const floor = s.map ? Math.min(s.map.index + 1, s.map.rows.length) : 1;
+  s.end = {
+    result,
+    floor,
+    kills: s.stats.kills,
+    gold: s.gold,
+    seed: s.seed,
+    hero: s.hero ? s.hero.name : '',
+    damageTaken: s.stats.damageTaken,
+  };
+}
+
+/* ---------------- 奖励 ---------------- */
+function openReward(s, kind) {
+  const offers = offerRelics(s, 3);
+  if (!offers.length) {
+    s.gold += 30;
+    advance(s);
+    return;
+  }
+  s.reward = { offers, kind };
+  s.phase = 'reward';
+  s.battle = null;
+}
+
+function pickReward(s, i) {
+  if (!s.reward) return [];
+  const id = s.reward.offers[i];
+  if (!id) return [];
+  const ok = addRelic(s, id);
+  s.reward = null;
+  advance(s);
+  return ok ? [{ k: 'toast', text: `获得遗物：${RELICS[id].name}` }] : [];
+}
+
+function skipReward(s) {
+  if (!s.reward) return [];
+  s.gold += 20;
+  s.reward = null;
+  advance(s);
+  return [{ k: 'toast', text: '跳过奖励，获得 20 金币' }];
+}
+
+/* ---------------- 商店 ---------------- */
+function openShop(s) {
+  const pool = s.rng.shuffle(unownedRelics(s));
+  const items = [];
+  for (const id of pool.slice(0, 2)) {
+    items.push({
+      kind: 'relic', id,
+      price: RELICS[id].rarity === 'rare' ? 78 + s.rng.int(12) : 46 + s.rng.int(12),
+      sold: false,
+    });
+  }
+  const services = [
+    { kind: 'heal', name: '治疗术', emoji: '💗', desc: '回复 35% 生命', price: 26 },
+    { kind: 'power', name: '磨刀', emoji: '🗡️', desc: '永久攻击 +2', price: 42 },
+    { kind: 'maxhp', name: '锻体', emoji: '🫀', desc: '生命上限 +6', price: 46 },
+    { kind: 'reroll', name: '换骰盅', emoji: '🎲', desc: '永久重掷 +1', price: 58 },
+  ];
+  items.push({ ...s.rng.pick(services), sold: false });
+  s.shop = { items };
+  s.phase = 'shop';
+}
+
+function buyItem(s, i) {
+  if (!s.shop) return [];
+  const item = s.shop.items[i];
+  if (!item || item.sold) return [];
+  if (s.gold < item.price) return [{ k: 'toast', text: '金币不够' }];
+  s.gold -= item.price;
+  item.sold = true;
+  if (item.kind === 'relic') {
+    addRelic(s, item.id);
+    return [{ k: 'toast', text: `获得遗物：${RELICS[item.id].name}` }];
+  }
+  if (item.kind === 'heal') {
+    const n = Math.round(s.maxHp * 0.35);
+    s.hp = Math.min(s.maxHp, s.hp + n);
+    return [{ k: 'toast', text: `回复 ${n} 生命` }];
+  }
+  if (item.kind === 'power') { s.trainedPower += 2; recalc(s); return [{ k: 'toast', text: '攻击 +2' }]; }
+  if (item.kind === 'maxhp') { s.trainedHp += 6; recalc(s); s.hp = Math.min(s.maxHp, s.hp + 6); return [{ k: 'toast', text: '生命上限 +6' }]; }
+  if (item.kind === 'reroll') { s.trainedRerolls += 1; recalc(s); return [{ k: 'toast', text: '重掷 +1' }]; }
+  return [];
+}
+
+function leaveShop(s) {
+  if (s.phase !== 'shop') return [];
+  advance(s);
+  return [];
+}
+
+/* ---------------- 事件 ---------------- */
+function openEvent(s) {
+  const unused = EVENTS.filter(e => !s.map.usedEvents.includes(e.id));
+  const def = s.rng.pick(unused.length ? unused : EVENTS);
+  s.map.usedEvents.push(def.id);
+  s.event = { def, result: null };
+  s.phase = 'event';
+}
+
+function eventChoice(s, i) {
+  if (!s.event || s.event.result) return [];
+  const c = s.event.def.choices[i];
+  if (!c) return [];
+  if (c.can && !c.can(s)) return [{ k: 'toast', text: '条件不足' }];
+  const text = c.run(s);
+  s.event.result = text;
+  return [];
+}
+
+function eventContinue(s) {
+  if (!s.event || !s.event.result) return [];
+  s.event = null;
+  advance(s);
+  return [];
+}
+
+/* ---------------- 休息 ---------------- */
+function restChoice(s, i) {
+  if (s.phase !== 'rest') return [];
+  if (i === 0) {
+    const n = Math.round(s.maxHp * 0.4);
+    s.hp = Math.min(s.maxHp, s.hp + n);
+    advance(s);
+    return [{ k: 'toast', text: `回复 ${n} 生命` }];
+  }
+  if (i === 1) {
+    s.trainedPower += 2; recalc(s);
+    advance(s);
+    return [{ k: 'toast', text: '攻击 +2' }];
+  }
+  if (i === 2) {
+    s.trainedHp += 6; recalc(s); s.hp = Math.min(s.maxHp, s.hp + 6);
+    advance(s);
+    return [{ k: 'toast', text: '生命上限 +6' }];
+  }
+  return [];
+}
+
+/* =========================================================
+   深渊骰子 · 界面与交互
+   ========================================================= */
+
+const screenEl = document.getElementById('screen');
+const fxEl = document.getElementById('fx');
+const toastEl = document.getElementById('toast');
+const modalEl = document.getElementById('modal');
+const appEl = document.getElementById('app');
+
+function fitHeight() {
+  const h = Math.min(window.innerHeight || 844, 940);
+  document.documentElement.style.setProperty('--app-h', h + 'px');
+}
+fitHeight();
+window.addEventListener('resize', fitHeight);
+window.addEventListener('orientationchange', () => setTimeout(fitHeight, 200));
+
+const RECORD_KEY = 'abyss.record.v1';
+const SOUND_KEY = 'abyss.sound.v1';
+const WECHAT = /MicroMessenger/i.test(navigator.userAgent);
+
+const params = new URLSearchParams(location.search);
+const seedParam = parseInt(params.get('seed'), 10);
+
+let S = createRun(Number.isFinite(seedParam) ? seedParam : randomSeed());
+let soundOn = true;
+try { soundOn = localStorage.getItem(SOUND_KEY) !== '0'; } catch (e) { /* ignore */ }
+
+const ui = {
+  modal: null,
+  endConfirm: false,
+  lastTurn: -1,
+  recorded: false,
+  battleKey: '',
+};
+
+/* ---------------- 小工具 ---------------- */
+function getRecord() {
+  try { return JSON.parse(localStorage.getItem(RECORD_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function saveRecord(rec) {
+  try { localStorage.setItem(RECORD_KEY, JSON.stringify(rec)); } catch (e) { /* ignore */ }
+}
+function esc(t) {
+  return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+function pct(a, b) { return Math.max(0, Math.min(100, b > 0 ? (a / b) * 100 : 0)); }
+function relicName(id) { return RELICS[id] ? RELICS[id].name : id; }
+
+function toast(text) {
+  if (!toastEl) return;
+  toastEl.textContent = text;
+  toastEl.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toastEl.classList.remove('show'), 1900);
+}
+
+/* ---------------- 音效 ---------------- */
+let AC = null;
+function audio() {
+  if (!soundOn) return null;
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  } catch (e) { return null; }
+}
+function tone(freq, dur, type, gain, when, slide) {
+  const ac = audio();
+  if (!ac) return;
+  const t0 = ac.currentTime + (when || 0);
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(freq, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, slide), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain || 0.08, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function sfx(name) {
+  if (!soundOn) return;
+  switch (name) {
+    case 'tap': tone(520, 0.05, 'triangle', 0.03); break;
+    case 'roll': tone(240, 0.06, 'square', 0.025); tone(320, 0.05, 'square', 0.02, 0.05); break;
+    case 'hit': tone(150, 0.12, 'sawtooth', 0.06, 0, 70); break;
+    case 'crit': tone(180, 0.18, 'sawtooth', 0.08, 0, 60); tone(90, 0.2, 'square', 0.05, 0.02, 40); break;
+    case 'block': tone(300, 0.1, 'triangle', 0.05, 0, 220); break;
+    case 'heal': tone(660, 0.12, 'sine', 0.05); tone(880, 0.16, 'sine', 0.04, 0.08); break;
+    case 'gold': tone(880, 0.08, 'sine', 0.045); tone(1320, 0.12, 'sine', 0.035, 0.07); break;
+    case 'hurt': tone(110, 0.18, 'square', 0.06, 0, 55); break;
+    case 'win': [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, 'sine', 0.055, i * 0.11)); break;
+    case 'lose': [330, 277, 220, 165].forEach((f, i) => tone(f, 0.3, 'sine', 0.055, i * 0.14)); break;
+    case 'jackpot': [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.18, 'square', 0.04, i * 0.06)); break;
+    default: break;
+  }
+}
+function vibrate(ms) {
+  try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ }
+}
+
+/* ---------------- 渲染 ---------------- */
+function render() {
+  if (S.phase === 'end') {
+    toastEl.classList.remove('show');
+    clearTimeout(toast._t);
+  }
+  if (S.phase === 'end' && !ui.recorded) recordRun();
+  screenEl.innerHTML = screenHtml();
+  modalEl.innerHTML = ui.modal ? modalHtml() : '';
+  modalEl.classList.toggle('open', !!ui.modal);
+}
+
+function screenHtml() {
+  switch (S.phase) {
+    case 'title': return titleHtml();
+    case 'hero': return heroHtml();
+    case 'map': return mapHtml();
+    case 'battle': return battleHtml();
+    case 'event': return eventHtml();
+    case 'shop': return shopHtml();
+    case 'rest': return restHtml();
+    case 'reward': return rewardHtml();
+    case 'end': return endHtml();
+    default: return `<div class="screen"><p>……</p></div>`;
+  }
+}
+
+/* ---------------- 顶部 HUD ---------------- */
+function hudHtml() {
+  const row = S.map ? S.map.rows[Math.min(S.map.index, S.map.rows.length - 1)] : null;
+  const act = row ? ACTS[row.act] : ACTS[0];
+  const dots = S.map ? S.map.rows.map((r, i) => {
+    const done = i < S.map.index;
+    const cur = i === S.map.index;
+    return `<span class="dot ${done ? 'done' : ''} ${cur ? 'cur' : ''} ${r.options[0].type === 'boss' ? 'boss' : ''}"></span>`;
+  }).join('') : '';
+  return `
+  <header class="hud">
+    <div class="hud-act">
+      <span class="act-kicker">${act.sub}</span>
+      <span class="act-title" style="color:${act.tone}">${act.name}</span>
+      <div class="dots">${dots}</div>
+    </div>
+    <div class="hud-right">
+      <span class="gold-chip">🪙 ${S.gold}</span>
+      <button class="relic-btn" data-act="relics">🧿 ${S.relics.length}</button>
+      <button class="relic-btn help-btn" data-act="help" aria-label="玩法说明">?</button>
+    </div>
+  </header>`;
+}
+
+function heroMiniHtml() {
+  return `
+  <div class="hero-mini">
+    <span class="hero-mini-emoji">${S.hero.emoji}</span>
+    <div class="hero-mini-main">
+      <div class="hero-mini-row"><b>${S.hero.name}</b><span class="muted">${S.hero.title}</span><span class="mini-hp">❤️ ${S.hp}/${S.maxHp}</span></div>
+      <div class="hpbar mini player"><i style="width:${pct(S.hp, S.maxHp)}%"></i></div>
+    </div>
+  </div>`;
+}
+
+function buildBoardHtml() {
+  const relics = S.relics.map(id => `<span class="build-relic" title="${RELICS[id].desc}">${RELICS[id].emoji}${RELICS[id].name}</span>`).join('') || '<span class="build-empty">还没有遗物</span>';
+  return `
+  <div class="build-board">
+    <div class="build-top">
+      <span class="build-name">${S.hero.emoji} <b>${S.hero.name}</b> <i>${S.hero.title}</i></span>
+      <span class="build-hp">❤️ ${S.hp} / ${S.maxHp}</span>
+    </div>
+    <div class="hpbar mini player"><i style="width:${pct(S.hp, S.maxHp)}%"></i></div>
+    <div class="build-row">
+      <span>⚔️ ${S.power}</span><span>🎲 ${S.diceCount}</span><span>↻ ${S.maxRerolls}</span>
+      <div class="build-relics">${relics}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 标题 ---------------- */
+function titleHtml() {
+  const rec = getRecord();
+  return `
+  <div class="screen title-screen">
+    <div class="orb orb-a"></div><div class="orb orb-b"></div>
+    <div class="title-top">
+      <span class="micro">ROGUELIKE · DICE · ABYSS</span>
+    </div>
+    <div class="brand">
+      <div class="brand-die" aria-hidden="true">
+        ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((_, i) => `<span class="bp ${[0, 2, 4, 6, 8].includes(i) ? 'on' : ''}"></span>`).join('')}
+      </div>
+      <h1>深渊骰子</h1>
+      <p class="tagline">每一局，都是全新的命运</p>
+    </div>
+    <div class="feature-chips">
+      <span>🎲 掷骰决策</span><span>🗺️ 随机路线</span><span>🧿 遗物构筑</span>
+    </div>
+    <div class="title-actions">
+      <button class="btn btn-primary btn-xl" data-act="start"><span>开始冒险</span><small>随机英雄 · 随机深渊</small></button>
+      <div class="row gap">
+        <button class="btn btn-ghost" data-act="help">📖 玩法</button>
+        <button class="btn btn-ghost" data-act="sound">${soundOn ? '🔊 音效开' : '🔇 音效关'}</button>
+      </div>
+    </div>
+    <div class="title-foot">
+      <span>单文件 · 无需联网 · 竖屏畅玩</span>
+      <span class="rec">最高：第 ${rec.bestFloor || 0} 层 · 胜 ${rec.wins || 0} 局</span>
+    </div>
+    <div class="seed-line">本局种子 <b>#${S.seed}</b></div>
+  </div>`;
+}
+
+/* ---------------- 选英雄 ---------------- */
+function heroHtml() {
+  return `
+  <div class="screen hero-screen">
+    <header class="topbar">
+      <button class="icon-btn" data-act="title" aria-label="返回">←</button>
+      <div class="topbar-title">选择你的骰徒</div>
+      <span class="seed-tag">#${S.seed}</span>
+    </header>
+    <p class="hint center">三位骰徒，各自的命运与遗物都不同</p>
+    <div class="hero-list">
+      ${S.choices.map((c, i) => {
+        const h = HEROES.find(x => x.id === c.heroId);
+        const r = RELICS[c.relicId];
+        const tag = { berserker: '易上手', guardian: '稳健', pyromancer: '持续伤害', gambler: '高随机' }[h.id];
+        return `
+        <button class="hero-card" data-act="hero" data-i="${i}" style="--tone:${h.tone}">
+          <div class="hero-head">
+            <span class="hero-emoji">${h.emoji}</span>
+            <div class="hero-id">
+              <h3>${h.name}<small>${h.title}</small><em class="hero-tag">${tag}</em></h3>
+              <p class="quote">“${h.quote}”</p>
+            </div>
+            <span class="hero-cta">选择 →</span>
+          </div>
+          <div class="hero-stats">
+            <span>❤️ ${h.maxHp}</span><span>⚔️ ${h.power}</span><span>🎲 ${h.dice}</span><span>↻ ${h.rerolls}</span>
+          </div>
+          <div class="hero-skill">
+            <div class="skill-line"><b>✨ ${h.skill.name}</b><span class="cost">${h.skill.cost} 骰</span></div>
+            <p>${h.skill.desc}</p>
+          </div>
+          <div class="hero-passive">🌀 ${h.passive.name}：${h.passive.desc}</div>
+          <div class="hero-relic">🎁 初始遗物 <b>${r.name}</b> · ${r.desc}</div>
+        </button>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+/* ---------------- 地图 ---------------- */
+function mapHtml() {
+  const row = S.map.rows[S.map.index];
+  const act = ACTS[row.act];
+  const pool = POOLS[row.act].map(id => `${ENEMIES[id].emoji} ${ENEMIES[id].name}`).join('　');
+  const whispers = [
+    '骰子已经掷下，剩下的只是选择。',
+    '深渊不会催你，它有很多时间。',
+    '每一条路都通向同一个地方。',
+    '别回头。回头的人会看见另一条路。',
+  ];
+  const whisper = whispers[(S.seed + S.map.index) % whispers.length];
+  return `
+  <div class="screen map-screen">
+    ${hudHtml()}
+    <div class="map-body">
+      <div class="map-flavor">
+        <span class="act-glyph">${['🕯️', '🌋', '👁️'][row.act]}</span>
+        <div>
+          <h2>${act.name}</h2>
+          <p>${['回声在石廊里拐了很多个弯。', '热浪从井底涌上来，带着铁锈味。', '王座就在前面。它一直在等你。'][row.act]}</p>
+        </div>
+      </div>
+      <div class="map-progress">第 <b>${S.map.index + 1}</b> / ${S.map.rows.length} 步</div>
+      <div class="node-list">
+        ${row.options.map((o, i) => {
+          const info = NODE_INFO[o.type];
+          return `
+          <button class="node-card node-${o.type}" data-act="node" data-i="${i}">
+            <span class="node-emoji">${info.emoji}</span>
+            <span class="node-text">
+              <b>${info.name}</b>
+              <small>${info.desc}</small>
+            </span>
+            <span class="node-go">→</span>
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="map-intel">
+        <span class="intel-label">本层威胁</span>
+        <p>${pool}</p>
+      </div>
+      <div class="map-descent" aria-hidden="true"><div class="descent-die">${pipsHtml(5)}</div><span>命运未定</span></div>
+      ${buildBoardHtml()}
+      <p class="map-whisper">“${whisper}”</p>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 骰子 ---------------- */
+const PIPS = {
+  1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8],
+};
+function pipsHtml(v) {
+  const on = PIPS[v] || [];
+  let out = '';
+  for (let i = 0; i < 9; i++) out += `<span class="pip ${on.includes(i) ? 'on' : ''}"></span>`;
+  return out;
+}
+function dieHtml(d, i, animate) {
+  return `<button class="die ${d.sel ? 'sel' : ''} ${d.used ? 'used' : ''} ${animate ? 'roll-in' : ''}" data-act="die" data-i="${i}" data-v="${d.v}" aria-label="骰子 ${d.v}" style="--delay:${i * 55}ms">
+    <span class="die-face">${pipsHtml(d.v)}</span>
+  </button>`;
+}
+
+/* ---------------- 战斗 ---------------- */
+function intentInfo(it) {
+  if (!it) return { text: '……', cls: 'wait', danger: 0 };
+  if (it.type === 'attack' || it.type === 'drain' || it.type === 'steal') {
+    const total = (it.dmg || 0) * (it.hits || 1);
+    let name = it.hits > 1 ? `${it.name} ${it.dmg}×${it.hits}` : `${it.name} ${it.dmg}`;
+    if (it.type === 'steal') name += ` · 💰${it.steal}`;
+    if (it.type === 'drain' && it.heal > 0) name += ' · 吸血';
+    return { text: `⚔️ ${name}`, cls: 'attack', danger: total };
+  }
+  if (it.type === 'block') return { text: `🛡️ ${it.name} +${it.armor}`, cls: 'block', danger: 0 };
+  if (it.type === 'heal') return { text: `💚 ${it.name} +${it.heal}`, cls: 'heal', danger: 0 };
+  if (it.type === 'buff') {
+    let s = `⬆️ ${it.name}`;
+    if (it.str) s += ` · 力量+${it.str}`;
+    if (it.armor) s += ` · 护甲+${it.armor}`;
+    if (it.dmg) s += ` · ${it.dmg}`;
+    return { text: s, cls: 'buff', danger: it.dmg || 0 };
+  }
+  return { text: it.name, cls: 'wait', danger: 0 };
+}
+
+function previewAttack(die, b) {
+  let dmg = die.v + S.power + b.strength;
+  if (die.v === 6) dmg = Math.round(dmg * 1.5);
+  if (b.allSame) dmg = Math.round(dmg * 1.5);
+  if (hasRelic(S, 'hunter') && b.enemy.hp < b.enemy.maxHp * 0.3) dmg += 3;
+  if (S.hero.id === 'berserker' && S.hp < S.maxHp / 2) dmg += 2;
+  return dmg;
+}
+
+function battleHtml() {
+  const b = S.battle;
+  const e = b.enemy;
+  const intent = intentInfo(b.intent);
+  const dangerous = intent.danger >= S.hp;
+  const unused = b.dice.filter(d => !d.used);
+  const sel = b.dice.filter(d => d.sel && !d.used);
+  const turnChanged = b.turn !== ui.lastTurn || ui.battleKey !== `${b.enemy.id}-${b.enemy.maxHp}`;
+  ui.lastTurn = b.turn;
+  ui.battleKey = `${b.enemy.id}-${b.enemy.maxHp}`;
+
+  let hint = '点选骰子，再选择行动';
+  if (sel.length === 1) hint = `已选 ${sel[0].v} 点 · 攻击约 ${previewAttack(sel[0], b)} 伤害`;
+  else if (sel.length >= 2) hint = `已选 ${sel[0].v} + ${sel[1].v} · 技能就绪`;
+
+  const skillDisabled = b.skillUsed || unused.length < S.hero.skill.cost;
+  const rerollText = b.freeReroll ? '免费' : String(b.rerollsLeft);
+  const endLabel = ui.endConfirm ? '再点一次 · 结束回合' : `结束回合${unused.length ? ` · 剩 ${unused.length} 骰` : ''}`;
+
+  const statuses = [];
+  if (e.armor > 0) statuses.push(`<span class="status shield">🛡️ ${e.armor}</span>`);
+  if (b.burn > 0) statuses.push(`<span class="status burn">🔥 ${b.burn}</span>`);
+  if (e.strength > 0) statuses.push(`<span class="status str">💪 ${e.strength}</span>`);
+  if (b.allSame) statuses.push(`<span class="status jackpot">🎲 三条</span>`);
+
+  return `
+  <div class="screen battle-screen">
+    ${hudHtml()}
+    <div class="battle-main">
+      <div class="enemy-zone">
+        <div class="enemy-panel ${dangerous ? 'danger' : ''}">
+          <div class="enemy-head">
+            <span class="enemy-name">${e.name}${b.nodeType === 'elite' ? '<i class="elite-tag">精英</i>' : ''}${b.nodeType === 'boss' ? '<i class="boss-tag">BOSS</i>' : ''}</span>
+            <span class="enemy-turn">回合 ${b.turn}</span>
+          </div>
+          <div class="enemy-art-wrap">
+            <div class="enemy-runes"><i></i><i></i><i></i><i></i></div>
+            <div class="enemy-halo"></div>
+            <div class="enemy-art" id="enemy-art">${e.emoji}</div>
+          </div>
+          <div class="hpbar enemy"><i style="width:${pct(e.hp, e.maxHp)}%"></i><span>${e.hp} / ${e.maxHp}</span></div>
+          <div class="enemy-foot">
+            <span class="intent ${intent.cls} ${dangerous ? 'danger' : ''}" title="敌人本回合意图">${intent.text}</span>
+            <div class="status-row">${statuses.join('')}</div>
+          </div>
+        </div>
+      </div>
+      <div class="battle-log">
+        ${b.log.slice(0, 2).map(l => `<p class="log-${l.cls}">${esc(l.text)}</p>`).join('') || '<p class="log-info">骰子已经掷下。</p>'}
+      </div>
+      <div class="player-zone">
+        <div class="player-head">
+          <span class="player-name">${S.hero.emoji} ${S.hero.name}</span>
+          <span class="player-hp">❤️ ${S.hp} / ${S.maxHp}</span>
+        </div>
+        <div class="hpbar player"><i style="width:${pct(S.hp, S.maxHp)}%"></i></div>
+        <div class="player-meta">
+          <span class="stat ${b.armor > 0 ? 'on' : ''}">🛡️ ${b.armor}</span>
+          <span class="stat ${b.strength > 0 ? 'on' : ''}">💪 ${b.strength}</span>
+          <span class="stat">🎲 ${S.diceCount}</span>
+          <span class="stat">↻ ${b.freeReroll ? '免费' : b.rerollsLeft}</span>
+        </div>
+      </div>
+      <div class="dice-block">
+        <div class="dice-row">${b.dice.map((d, i) => dieHtml(d, i, turnChanged)).join('')}</div>
+        <div class="dice-hint">${hint}</div>
+      </div>
+      <div class="actions">
+        <div class="act-grid">
+          <button class="act-btn attack" data-act="attack" ${unused.length ? '' : 'disabled'}>
+            <span class="act-ico">⚔️</span><span class="act-txt">攻击<small>1 骰</small></span>
+          </button>
+          <button class="act-btn block" data-act="block" ${unused.length ? '' : 'disabled'}>
+            <span class="act-ico">🛡️</span><span class="act-txt">格挡<small>1 骰</small></span>
+          </button>
+          <button class="act-btn skill ${skillDisabled ? 'off' : ''}" data-act="skill" ${skillDisabled ? 'disabled' : ''}>
+            <span class="act-ico">✨</span><span class="act-txt">${S.hero.skill.name}<small>${b.skillUsed ? '本回合已用' : `${S.hero.skill.cost} 骰`}</small></span>
+          </button>
+          <button class="act-btn reroll ${b.freeReroll || b.rerollsLeft > 0 ? '' : 'off'}" data-act="reroll" ${b.freeReroll || b.rerollsLeft > 0 ? '' : 'disabled'}>
+            <span class="act-ico">🎲</span><span class="act-txt">重掷<small>${rerollText}</small></span>
+          </button>
+        </div>
+        <button class="end-btn ${unused.length ? 'warn' : ''} ${ui.endConfirm ? 'confirm' : ''}" data-act="endturn">${endLabel}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 事件 ---------------- */
+function eventHtml() {
+  const ev = S.event;
+  const d = ev.def;
+  if (ev.result) {
+    return `
+    <div class="screen event-screen">
+      ${hudHtml()}
+      <div class="event-body">
+        <div class="event-art">${d.emoji}</div>
+        <h2>${d.title}</h2>
+        <div class="event-result">
+          <p>${ev.result}</p>
+        </div>
+        <button class="btn btn-primary wide" data-act="eventcont">继续前进 →</button>
+      </div>
+    </div>`;
+  }
+  return `
+  <div class="screen event-screen">
+    ${hudHtml()}
+    <div class="event-body">
+      <div class="event-art">${d.emoji}</div>
+      <h2>${d.title}</h2>
+      <p class="event-text">${d.text}</p>
+      <div class="choices">
+        ${d.choices.map((c, i) => {
+          const ok = !c.can || c.can(S);
+          return `<button class="choice" data-act="eventchoice" data-i="${i}" ${ok ? '' : 'disabled'}>
+            <span class="choice-main">${c.label}</span>
+            <span class="choice-desc">${c.desc}${ok ? '' : ' · 条件不足'}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 商店 ---------------- */
+function shopHtml() {
+  return `
+  <div class="screen shop-screen">
+    ${hudHtml()}
+    <div class="shop-body">
+      <div class="shop-head">
+        <div class="shop-keeper">🛒</div>
+        <div><h2>深渊黑市</h2><p>“这里什么都卖，除了后悔药。”</p></div>
+      </div>
+      <div class="shop-list">
+        ${S.shop.items.map((it, i) => {
+          const relic = it.kind === 'relic' ? RELICS[it.id] : null;
+          const name = relic ? relic.name : it.name;
+          const emoji = relic ? relic.emoji : it.emoji;
+          const desc = relic ? relic.desc : it.desc;
+          const afford = S.gold >= it.price;
+          return `<div class="shop-item ${it.sold ? 'sold' : ''}">
+            <span class="shop-emoji">${emoji}</span>
+            <div class="shop-info"><b>${name}</b><small>${desc}</small></div>
+            <button class="buy-btn ${afford ? '' : 'poor'}" data-act="buy" data-i="${i}" ${it.sold || !afford ? 'disabled' : ''}>
+              ${it.sold ? '已售出' : `🪙 ${it.price}`}
+            </button>
+          </div>`;
+        }).join('')}
+      </div>
+      <button class="btn btn-ghost wide" data-act="shopleave">离开黑市 →</button>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 休息 ---------------- */
+function restHtml() {
+  return `
+  <div class="screen rest-screen">
+    ${hudHtml()}
+    <div class="rest-body">
+      <div class="campfire">🔥</div>
+      <h2>篝火</h2>
+      <p class="event-text">火焰把影子拉得很长。你可以在这里做一件事。</p>
+      <div class="choices">
+        <button class="choice" data-act="rest" data-i="0"><span class="choice-main">💗 休息</span><span class="choice-desc">回复 40% 生命</span></button>
+        <button class="choice" data-act="rest" data-i="1"><span class="choice-main">🗡️ 磨砺</span><span class="choice-desc">永久攻击 +2</span></button>
+        <button class="choice" data-act="rest" data-i="2"><span class="choice-main">🫀 锻体</span><span class="choice-desc">生命上限 +6</span></button>
+      </div>
+      ${heroMiniHtml()}
+    </div>
+  </div>`;
+}
+
+/* ---------------- 奖励 ---------------- */
+function rewardHtml() {
+  const r = S.reward;
+  return `
+  <div class="screen reward-screen">
+    ${hudHtml()}
+    <div class="reward-body">
+      <div class="reward-head">
+        <span class="reward-glow">🎁</span>
+        <h2>${r.kind === 'elite' ? '精英的战利品' : '宝箱'}</h2>
+        <p>选择一件遗物带走</p>
+      </div>
+      <div class="relic-offers">
+        ${r.offers.map((id, i) => {
+          const it = RELICS[id];
+          return `<button class="relic-card ${it.rarity}" data-act="reward" data-i="${i}">
+            <span class="relic-emoji">${it.emoji}</span>
+            <b>${it.name}</b>
+            <small>${it.desc}</small>
+            <span class="rarity">${it.rarity === 'rare' ? '稀有' : '普通'}</span>
+          </button>`;
+        }).join('')}
+      </div>
+      <button class="btn btn-ghost wide" data-act="skipreward">放弃 · 换 20 金币</button>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 结算 ---------------- */
+function shareText() {
+  const e = S.end;
+  const res = e.result === 'victory' ? '击败了深渊之眼' : `倒在了第 ${e.floor} 层`;
+  const url = /^https?:/.test(location.protocol) ? ` ${location.href}` : '';
+  return `【深渊骰子】我用「${e.hero}」${res}，击杀 ${e.kills} 个怪物。种子 #${e.seed}，来试试你的运气！${url}`;
+}
+
+function endHtml() {
+  const e = S.end;
+  const win = e.result === 'victory';
+  const rec = getRecord();
+  const relicIcons = S.relics.map(id => `<span title="${RELICS[id].name}">${RELICS[id].emoji}</span>`).join('') || '<span class="dim">无</span>';
+  const verdict = win ? '深渊记住了你的名字。'
+    : e.floor >= 7 ? '只差一步。深渊在笑。'
+    : e.floor >= 5 ? '你听见了王座的心跳。'
+    : e.floor >= 3 ? '你走得比大多数人都远。'
+    : '深渊甚至没有睁眼。';
+  return `
+  <div class="screen end-screen ${win ? 'win' : 'lose'}">
+    <div class="end-glow"></div>
+    <div class="end-emoji">${win ? '👑' : '💀'}</div>
+    <h1>${win ? '深渊臣服' : '你倒下了'}</h1>
+    <p class="end-sub">${win ? '你成为了新的深渊之主' : `第 ${e.floor} 层 · ${verdict}`}</p>
+    <div class="end-hero">
+      <span class="end-hero-emoji">${S.hero ? S.hero.emoji : '🎲'}</span>
+      <b>${e.hero}</b>
+      <span class="end-relics">${relicIcons}</span>
+    </div>
+    <div class="end-stats">
+      <div><b>${e.floor}</b><span>到达层数</span></div>
+      <div><b>${e.kills}</b><span>击杀</span></div>
+      <div><b>${e.gold}</b><span>金币</span></div>
+      <div><b>${e.damageTaken}</b><span>承受伤害</span></div>
+    </div>
+    <div class="end-seed">种子 <b>#${e.seed}</b> · 最高纪录 第 ${rec.bestFloor || 0} 层</div>
+    <div class="end-actions">
+      <button class="btn btn-primary wide" data-act="again">再来一局</button>
+      <button class="btn btn-ghost wide" data-act="share">分享战绩</button>
+      <button class="btn btn-text" data-act="title">回到标题</button>
+    </div>
+    ${WECHAT ? '<p class="wx-hint">提示：点右上角 ··· 可把游戏分享给好友</p>' : ''}
+  </div>`;
+}
+
+function recordRun() {
+  if (ui.recorded || !S.end) return;
+  ui.recorded = true;
+  const rec = getRecord();
+  rec.runs = (rec.runs || 0) + 1;
+  rec.bestFloor = Math.max(rec.bestFloor || 0, S.end.floor);
+  if (S.end.result === 'victory') rec.wins = (rec.wins || 0) + 1;
+  saveRecord(rec);
+}
+
+/* ---------------- 弹窗 ---------------- */
+function modalHtml() {
+  if (ui.modal === 'help') {
+    return `<div class="modal-card">
+      <div class="modal-head"><h2>玩法说明</h2><button class="icon-btn" data-act="closemodal">✕</button></div>
+      <div class="modal-body help-body">
+        <p><b>🎲 骰子就是你的行动点。</b>每回合掷出若干骰子，点选骰子，再选择行动：</p>
+        <ul>
+          <li><b>⚔️ 攻击</b>：消耗 1 骰，伤害 = 骰值 + 攻击力（6 点暴击 ×1.5）</li>
+          <li><b>🛡️ 格挡</b>：消耗 1 骰，获得骰值 +2 护甲，抵挡本回合伤害</li>
+          <li><b>✨ 技能</b>：每个骰徒独有，每回合限一次</li>
+          <li><b>🎲 重掷</b>：重掷选中的骰子（不选则重掷全部未用骰子）</li>
+        </ul>
+        <p><b>💥 三条</b>：有 3 颗以上骰子点数相同时，本回合攻击伤害 ×1.3。</p>
+        <p><b>🗺️ 路线</b>：每次从 2-3 个节点中选一个。战斗、奇遇、黑市、篝火、宝箱，通向最终 BOSS。</p>
+        <p><b>🧿 遗物</b>：永久强化，能组合出各种流派。每局随机。</p>
+        <p class="dim">越往下越危险。你能走到第几层？</p>
+      </div>
+      <button class="btn btn-primary wide" data-act="closemodal">知道了</button>
+    </div>`;
+  }
+  if (ui.modal === 'relics') {
+    return `<div class="modal-card">
+      <div class="modal-head"><h2>遗物与能力</h2><button class="icon-btn" data-act="closemodal">✕</button></div>
+      <div class="modal-body">
+        <div class="relic-lines">
+          ${S.relics.length ? S.relics.map(id => {
+            const r = RELICS[id];
+            return `<div class="relic-line"><span>${r.emoji}</span><div><b>${r.name}</b><small>${r.desc}</small></div></div>`;
+          }).join('') : '<p class="dim">还没有遗物。</p>'}
+        </div>
+        <div class="divider"></div>
+        <p><b>${S.hero.emoji} ${S.hero.name} · ${S.hero.title}</b></p>
+        <p class="dim">${S.hero.passive.name}：${S.hero.passive.desc}</p>
+        <p class="dim">${S.hero.skill.name}：${S.hero.skill.desc}（${S.hero.skill.cost} 骰，每回合一次）</p>
+      </div>
+      <button class="btn btn-ghost wide" data-act="closemodal">关闭</button>
+    </div>`;
+  }
+  if (ui.modal === 'share') {
+    const text = S.end ? shareText() : '';
+    return `<div class="modal-card">
+      <div class="modal-head"><h2>分享战绩</h2><button class="icon-btn" data-act="closemodal">✕</button></div>
+      <div class="modal-body">
+        <p class="share-text">${esc(text)}</p>
+        <button class="btn btn-primary wide" data-act="copy">📋 复制战绩文字</button>
+        ${WECHAT ? '<p class="wx-hint">已检测到微信：点右上角 ··· 把游戏或文字分享给好友。</p>' : '<p class="dim">复制后粘贴到微信好友 / 群聊即可。把 HTML 文件或链接发给朋友，对方打开就能玩。</p>'}
+      </div>
+    </div>`;
+  }
+  return '';
+}
+
+/* ---------------- 特效 ---------------- */
+function floatAt(el, text, cls) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const a = appEl.getBoundingClientRect();
+  const span = document.createElement('span');
+  span.className = `float ${cls || ''}`;
+  span.textContent = text;
+  span.style.left = `${r.left - a.left + r.width / 2}px`;
+  span.style.top = `${r.top - a.top + r.height * 0.35}px`;
+  fxEl.appendChild(span);
+  setTimeout(() => span.remove(), 950);
+}
+function shake(el, cls) {
+  if (!el) return;
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+  if (cls) el.classList.add(cls);
+}
+function banner(text, tone) {
+  const el = document.createElement('div');
+  el.className = `banner ${tone || ''}`;
+  el.textContent = text;
+  fxEl.appendChild(el);
+  setTimeout(() => el.remove(), 1100);
+}
+function playEvents(evts) {
+  if (!evts || !evts.length) return;
+  evts.forEach((ev, idx) => {
+    setTimeout(() => {
+      const e = S.battle ? S.battle.enemy : null;
+      switch (ev.k) {
+        case 'dmg': {
+          const target = document.getElementById('enemy-art');
+          if (target) {
+            floatAt(target, `-${ev.val}`, ev.crit ? 'crit' : 'dmg');
+            shake(document.querySelector('.enemy-panel'));
+          }
+          sfx(ev.crit ? 'crit' : 'hit');
+          vibrate(ev.crit ? 30 : 12);
+          break;
+        }
+        case 'hurt': {
+          if (ev.val > 0) {
+            const target = document.querySelector('.player-zone');
+            floatAt(target, `-${ev.val}`, 'hurt');
+            shake(document.querySelector('.battle-screen'), 'hit');
+            sfx('hurt');
+            vibrate(35);
+          } else {
+            floatAt(document.querySelector('.player-zone'), '格挡', 'blocked');
+            sfx('block');
+          }
+          break;
+        }
+        case 'block': {
+          const t = ev.target === 'enemy' ? document.getElementById('enemy-art') : document.querySelector('.player-zone');
+          floatAt(t, `+${ev.val} 🛡️`, 'block');
+          sfx('block');
+          break;
+        }
+        case 'heal': {
+          const t = ev.target === 'enemy' ? document.getElementById('enemy-art') : document.querySelector('.player-zone');
+          floatAt(t, `+${ev.val}`, 'heal');
+          sfx('heal');
+          break;
+        }
+        case 'burn': {
+          if (ev.apply) {
+            floatAt(document.getElementById('enemy-art'), `🔥 +${ev.val}`, 'burn');
+            sfx('crit');
+          } else {
+            floatAt(document.getElementById('enemy-art'), `🔥 ${ev.val}`, 'burn');
+            sfx('hit');
+          }
+          break;
+        }
+        case 'gold':
+          if (S.phase !== 'end') toast(`🪙 +${ev.val} 金币`);
+          sfx('gold');
+          break;
+        case 'steal':
+          toast(`💰 被偷走 ${ev.val} 金币`);
+          sfx('hurt');
+          break;
+        case 'selfdmg':
+          floatAt(document.querySelector('.player-zone'), `-${ev.val}`, 'hurt');
+          break;
+        case 'banner':
+          banner(ev.text, ev.tone);
+          break;
+        case 'jackpot':
+          banner('三 条 !', 'jackpot');
+          sfx('jackpot');
+          vibrate([20, 40, 20]);
+          break;
+        case 'win':
+          sfx('win');
+          break;
+        case 'lose':
+          sfx('lose');
+          break;
+        case 'roll':
+          sfx('roll');
+          break;
+        case 'toast': {
+          if (S.phase === 'battle') {
+            const h = document.querySelector('.dice-hint');
+            if (h) { h.textContent = ev.text; h.classList.add('warn'); }
+          } else {
+            toast(ev.text);
+          }
+          break;
+        }
+        default: break;
+      }
+    }, idx * 130);
+  });
+}
+
+/* ---------------- 交互 ---------------- */
+function run(action, data) {
+  let evts = [];
+  switch (action) {
+    case 'start':
+      beginRun(S);
+      sfx('tap');
+      break;
+    case 'title':
+      S = createRun(randomSeed());
+      ui.recorded = false;
+      ui.lastTurn = -1;
+      ui.endConfirm = false;
+      break;
+    case 'hero':
+      evts = pickHero(S, Number(data.i));
+      ui.recorded = false;
+      ui.lastTurn = -1;
+      break;
+    case 'node':
+      evts = chooseNode(S, Number(data.i));
+      ui.lastTurn = -1;
+      break;
+    case 'die':
+      selectDie(S, Number(data.i));
+      sfx('tap');
+      break;
+    case 'attack':
+      evts = act(S, 'attack');
+      ui.endConfirm = false;
+      break;
+    case 'block':
+      evts = act(S, 'block');
+      ui.endConfirm = false;
+      break;
+    case 'skill':
+      evts = act(S, 'skill');
+      ui.endConfirm = false;
+      break;
+    case 'reroll':
+      evts = act(S, 'reroll');
+      ui.endConfirm = false;
+      break;
+    case 'endturn': {
+      const first = endTurn(S, ui.endConfirm);
+      if (!ui.endConfirm && first.some(ev => ev.k === 'confirmEnd')) {
+        ui.endConfirm = true;
+        const n = first.find(ev => ev.k === 'confirmEnd').left;
+        toast(`还有 ${n} 颗骰子，再点一次结束回合`);
+        evts = [];
+      } else {
+        evts = first;
+        ui.endConfirm = false;
+      }
+      break;
+    }
+    case 'reward':
+      evts = pickReward(S, Number(data.i));
+      ui.lastTurn = -1;
+      break;
+    case 'skipreward':
+      evts = skipReward(S);
+      ui.lastTurn = -1;
+      break;
+    case 'eventchoice':
+      evts = eventChoice(S, Number(data.i));
+      break;
+    case 'eventcont':
+      evts = eventContinue(S);
+      ui.lastTurn = -1;
+      break;
+    case 'buy':
+      evts = buyItem(S, Number(data.i));
+      break;
+    case 'shopleave':
+      evts = leaveShop(S);
+      ui.lastTurn = -1;
+      break;
+    case 'rest':
+      evts = restChoice(S, Number(data.i));
+      ui.lastTurn = -1;
+      break;
+    case 'again':
+      S = createRun(randomSeed());
+      beginRun(S);
+      ui.recorded = false;
+      ui.lastTurn = -1;
+      ui.endConfirm = false;
+      break;
+    case 'share':
+      ui.modal = 'share';
+      break;
+    case 'help':
+      ui.modal = 'help';
+      break;
+    case 'relics':
+      ui.modal = 'relics';
+      break;
+    case 'closemodal':
+      ui.modal = null;
+      break;
+    case 'sound':
+      soundOn = !soundOn;
+      try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) { /* ignore */ }
+      if (soundOn) sfx('tap');
+      break;
+    case 'copy': {
+      const text = shareText();
+      copyText(text).then(ok => toast(ok ? '已复制，去微信粘贴发送吧' : '复制失败，请长按文字复制'));
+      break;
+    }
+    default: break;
+  }
+  render();
+  playEvents(evts);
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) { return false; }
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  if (el.disabled) return;
+  const action = el.dataset.act;
+  run(action, { i: el.dataset.i });
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && ui.modal) { ui.modal = null; render(); }
+});
+
+modalEl.addEventListener('click', e => {
+  if (e.target === modalEl) { ui.modal = null; render(); }
+});
+
+/* 暴露给自动化测试 */
+window.__DICE__ = {
+  get state() { return S; },
+  render,
+  run,
+};
+
+render();
+
+})();
+
+</script>
+</body>
+</html>

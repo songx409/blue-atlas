@@ -20,6 +20,8 @@ const visit=async file=>{
  }
 };
 await visit('index.html');
+// Standalone games are loaded only when selected in the arcade.
+for (const [,id] of html.matchAll(/data-game="([a-z0-9-]+)"/g)) files.add('assets/arcade/'+id+'.html');
 for(const file of files){const dest=resolve(output,file);await mkdir(dirname(dest),{recursive:true});await copyFile(resolve(root,file),dest);}
 await build({entryPoints:[resolve(root,'pages-worker.mjs')],outfile:resolve(output,'_worker.js'),bundle:true,format:'esm',platform:'browser',target:'es2022'});
 await writeFile(resolve(output,'_routes.json'),JSON.stringify({version:1,include:['/api/music/*'],exclude:[]},null,2));

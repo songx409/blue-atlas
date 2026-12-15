@@ -8,8 +8,9 @@
   <link rel="icon" href="assets/space/logo.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/space/sky.webp">
   <title>二颂的蓝屿 · 个人数字空间</title>
-  <link rel="stylesheet" href="styles.css?v=orbit-2">
-  <link rel="stylesheet" href="game-embed.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=tools-1">
+  <link rel="stylesheet" href="scenes.css?v=1">
+  <link rel="stylesheet" href="game-embed.css?v=10">
   <link rel="stylesheet" href="music-player.css?v=radio-1">
 </head>
 <body>
@@ -31,7 +32,6 @@
             <div class="dropdown-label">CREATION SPACE</div>
             <a href="#projects" data-filter-link="print"><span class="menu-icon"><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span><span><b>3D 打印</b><small>从数字模型到真实物件</small></span><em>01</em></a>
             <a href="#projects" data-filter-link="digital"><span class="menu-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m8 9-2 3 2 3m8-6 2 3-2 3m-3-7-2 8"/></svg></span><span><b>网站与软件</b><small>正在运行的数字产品</small></span><em>02</em></a>
-            <a href="#projects" data-filter-link="works"><span class="menu-icon"><svg viewBox="0 0 24 24"><path d="M4 17.5 15.5 6l2.5 2.5L6.5 20H4v-2.5Z"/><path d="m13 8 3 3M4 4h6M4 8h3"/></svg></span><span><b>个人作品</b><small>设计、实验与灵感切片</small></span><em>03</em></a>
           </div>
         </div>
         <div class="nav-item">
@@ -43,15 +43,7 @@
             <a href="#leisure" data-filter-link="media"><span class="menu-icon"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span><b>音乐与影像</b><small>收集声音与光影</small></span><em>03</em></a>
           </div>
         </div>
-        <div class="nav-item">
-          <button class="nav-link nav-trigger" aria-expanded="false" aria-haspopup="true">分享好物<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></button>
-          <div class="dropdown">
-            <div class="dropdown-label">HANDY COLLECTION</div>
-            <a href="#tools" data-filter-link="efficiency"><span class="menu-icon"><svg viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 9-12h-7l1-8Z"/></svg></span><span><b>效率工具</b><small>让日常更简单一点</small></span><em>01</em></a>
-            <a href="#tools" data-filter-link="design"><span class="menu-icon"><svg viewBox="0 0 24 24"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/></svg></span><span><b>设计资源</b><small>灵感与创作素材库</small></span><em>02</em></a>
-            <a href="#tools" data-filter-link="web"><span class="menu-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/></svg></span><span><b>实用网站</b><small>值得放进收藏夹</small></span><em>03</em></a>
-          </div>
-        </div>
+        <a class="nav-link" href="#tools">分享好物</a>
         <button class="nav-link" data-contact title="站长联系方式">联系我</button>
       </div>
       <div class="nav-actions">
@@ -62,9 +54,9 @@
     </nav>
     <div class="mobile-panel" id="mobilePanel" inert>
       <a href="#home">首页<span>HOME</span></a>
-      <details><summary>个人项目<span>＋</span></summary><div><a href="#projects" data-filter-link="print">3D 打印</a><a href="#projects" data-filter-link="digital">网站与软件</a><a href="#projects" data-filter-link="works">个人作品</a></div></details>
+      <details><summary>个人项目<span>＋</span></summary><div><a href="#projects" data-filter-link="print">3D 打印</a><a href="#projects" data-filter-link="digital">网站与软件</a></div></details>
       <details><summary>娱乐休闲<span>＋</span></summary><div><a href="#leisure" data-filter-link="games">小游戏</a><a href="#leisure" data-filter-link="scenery">风景漫游</a><a href="#leisure" data-filter-link="media">音乐与影像</a></div></details>
-      <details><summary>分享好物<span>＋</span></summary><div><a href="#tools" data-filter-link="efficiency">效率工具</a><a href="#tools" data-filter-link="design">设计资源</a><a href="#tools" data-filter-link="web">实用网站</a></div></details>
+      <a href="#tools">分享好物</a>
       <button data-contact>站长联系方式<span>CONTACT</span></button>
     </div>
   </header>
@@ -135,24 +127,42 @@
         <div><div class="eyebrow"><span></span>01 / SELECTED CREATIONS</div><h2>把想法，<em>变成现实。</em></h2></div>
         <p>从一行代码到一件实体作品，<br>每个项目都是一次认真生活的证据。</p>
       </div>
-      <div class="filter-bar reveal" data-filter-group="projects"><button class="active" data-filter="all">全部</button><button data-filter="print">3D 打印</button><button data-filter="digital">网站 / 软件</button><button data-filter="works">个人作品</button></div>
+      <div class="filter-bar reveal" data-filter-group="projects"><button class="active" data-filter="all">全部</button><button data-filter="print">3D 打印</button><button data-filter="digital">网站 / 软件</button></div>
+      <svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
+  <linearGradient id="ice" x2=".3" y2="1"><stop stop-color="#f3ffff"/><stop offset=".5" stop-color="#90eaff"/><stop offset="1" stop-color="#4774f9"/></linearGradient>
+  <linearGradient id="iris" x2="1" y2="1"><stop stop-color="#e6caff"/><stop offset=".5" stop-color="#996fff"/><stop offset="1" stop-color="#4526a1"/></linearGradient>
+  <linearGradient id="sunset" x2="0" y2="1"><stop stop-color="#fff7cb"/><stop offset=".47" stop-color="#ffad76"/><stop offset="1" stop-color="#fa517d"/></linearGradient>
+  <pattern id="layers" width="5" height="5" patternUnits="userSpaceOnUse"><path stroke="#123790" d="M0 0h5"/></pattern>
+</defs></svg>
       <div class="project-grid">
         <article class="project-card featured reveal" data-category="print">
-          <div class="card-visual photo-frame"><img class="card-photo" src="assets/cards/printing.webp" alt="" loading="lazy" decoding="async"></div>
+          <div class="scene scene-print" aria-hidden="true">
+            <svg viewBox="0 0 480 240" preserveAspectRatio="xMidYMid meet">
+              <g class="depth">
+                <path fill="#152767" stroke="#6585ff" d="M86 180l154-46 154 46v12l-154 45-154-45z"/>
+                <path fill="#3659bd" stroke="#9aedff" d="M86 180l154-46 154 46-154 45z"/>
+                <path stroke="#85caff" opacity=".6" d="M125 168l154 45m-115-57 154 46m-116-57 154 46m-231 0 154-46m-115 57 154-46m-116 57 154-45"/>
+                <path fill="url(#ice)" d="M182 117l58-19 58 19v59l-58 19-58-19z"/><path fill="#284dd0" d="M240 136l58-19v59l-58 19z"/>
+                <path fill="url(#layers)" d="M182 117l58 19 58-19v59l-58 19-58-19z"/><path fill="#bbffff" d="M182 117l58-19 58 19-58 19z"/>
+                <path stroke="#9cc6ff" stroke-width="4" d="M117 168V36h246v132"/><path stroke="#4471dc" stroke-width="9" d="M117 58h246"/>
+                <g class="nozzle"><rect x="206" y="25" width="68" height="59" rx="10" fill="url(#ice)"/><rect x="213" y="31" width="54" height="46" rx="7" fill="#112761"/><path stroke="#77edff" stroke-width="3" d="M225 43h30m-30 10h30m-30 10h30"/><path fill="url(#sunset)" d="M224 84h32l-13 19h-6z"/><path stroke="#fff" stroke-width="3" d="M240 103v12"/></g>
+              </g>
+            </svg>
+          </div>
           <div class="card-body"><div class="card-topline"><span class="category-pill">3D PRINTING</span><span class="card-number">01</span></div><h3>造物实验室</h3><p>从模型到实物，用耗材计算器估算一次 3D 打印的材料成本。</p><div class="card-footer"><span>3D 打印 / 耗材估算</span><button class="round-link" aria-label="查看造物实验室" data-detail="print"><svg viewBox="0 0 20 20"><path d="M5 15 15 5m-8 0h8v8"/></svg></button></div></div>
         </article>
-        <article class="project-card reveal" data-category="digital">
-          <div class="card-visual photo-frame"><img class="card-photo" src="assets/cards/digital.webp" alt="" loading="lazy" decoding="async"></div>
-          <div class="card-body"><div class="card-topline"><span class="category-pill">DIGITAL PRODUCT</span><span class="card-number">02</span></div><h3>数字项目集</h3><p>从蓝屿个人站到松果 API，收录正在运行的网站和小工具。</p><div class="card-footer"><span>网站 / 应用 / 工具</span><button class="round-link" aria-label="查看数字项目集" data-detail="digital"><svg viewBox="0 0 20 20"><path d="M5 15 15 5m-8 0h8v8"/></svg></button></div></div>
-        </article>
-        <article class="project-card reveal" data-category="works">
-          <div class="card-visual photo-frame"><img class="card-photo" src="assets/space/collection.webp" alt="" loading="lazy" decoding="async"></div>
-          <div class="card-body"><div class="card-topline"><span class="category-pill">PERSONAL WORKS</span><span class="card-number">03</span></div><h3>灵感切片</h3><p>蓝屿、余烬与潮汐。用算法绘制三颗星球的云海、光晕和星环。</p><div class="card-footer"><span>生成艺术 / 星球系列</span><button class="round-link" aria-label="查看灵感切片" data-detail="works"><svg viewBox="0 0 20 20"><path d="M5 15 15 5m-8 0h8v8"/></svg></button></div></div>
-        </article>
         <a class="project-card api-project reveal" data-category="digital" href="https://api.songuos.xyz/" target="_blank" rel="noopener noreferrer" aria-labelledby="songuoTitle" aria-describedby="songuoDescription">
-          <div class="card-visual photo-frame"><img class="card-photo" src="assets/cards/api.webp" alt="" loading="lazy" decoding="async"></div>
+          <div class="scene scene-api" aria-hidden="true">
+            <svg viewBox="0 0 480 240" preserveAspectRatio="xMidYMid meet">
+              <g stroke="#67ebdc" fill="none" opacity=".7"><path id="paths" d="M42 120h396M85 48h45l72 72-72 72H85M395 48h-45l-72 72 72 72h45"/><use href="#paths" class="packets" stroke="white" stroke-width="4" stroke-dasharray="12 100"/></g>
+              <g fill="#adfff6" stroke="#29988c" stroke-width="4"><circle cx="42" cy="120" r="9"/><circle cx="438" cy="120" r="9"/><circle cx="85" cy="48" r="7"/><circle cx="85" cy="192" r="7"/><circle cx="395" cy="48" r="7"/><circle cx="395" cy="192" r="7"/></g>
+              <g class="depth"><path fill="#126875" stroke="#89ffef" d="M146 131l94-48 94 48v36l-94 49-94-49z"/><path fill="#082c51" stroke="#70e6dc" d="M146 131l94 48 94-48v15l-94 48-94-48z"/>
+              <g class="float-chip"><path fill="#0e4860" stroke="#78ffec" d="M146 101l94-48 94 48v20l-94 48-94-48z"/><path fill="#239d98" stroke="#afffff" d="M146 101l94-48 94 48-94 48z"/>
+              <path fill="url(#ice)" stroke="white" d="M240 22q-24 18-13 35l13 9 13-9q11-17-13-35zm-34 28q-5 23 29 37V68zm68 0q5 23-29 37V68zm-69 28q2 26 30 33V93zm70 0q-2 26-30 33V93z"/></g></g>
+            </svg>
+          </div>
           <div class="card-body">
-            <div class="card-topline"><span class="category-pill">AI API</span><span class="card-number">04</span></div>
+            <div class="card-topline"><span class="category-pill">AI API</span><span class="card-number">02</span></div>
             <h3 id="songuoTitle">松果 API · SonguoAPI</h3>
             <p id="songuoDescription">面向开发者的 AI API 平台，在一个控制台接入模型、管理密钥和查看调用用量。</p>
             <div class="card-footer"><span>访问 API 平台</span><span class="round-link" aria-hidden="true">↗</span></div>
@@ -168,8 +178,17 @@
       </div>
       <div class="filter-bar reveal" data-filter-group="leisure"><button class="active" data-filter="all">全部</button><button data-filter="games">小游戏</button><button data-filter="scenery">风景漫游</button><button data-filter="media">音乐与影像</button><button data-filter="museum">赛博博物馆</button></div>
       <div class="leisure-grid">
-        <article class="leisure-card wide reveal game-card" data-category="games">
-          <div class="leisure-art photo-frame"><img class="card-photo" src="assets/cards/arcade.webp" alt="" loading="lazy" decoding="async"></div>
+        <article class="leisure-card reveal game-card" data-category="games">
+          <div class="scene scene-pad" aria-hidden="true">
+            <svg viewBox="0 0 480 240" preserveAspectRatio="xMidYMid meet">
+              <g class="depth"><g class="pad">
+                <path id="shell" d="M153 66Q112 66 101 117L87 180Q83 221 121 211L171 169H309L359 211Q397 221 393 180L379 117Q368 66 327 66Z" fill="#6433ad" stroke="#d799ff" stroke-width="3"/>
+                <use href="#shell" y="-13" style="fill:url(#iris)"/><path fill="url(#iris)" d="M153 53Q112 53 101 104L87 167Q83 208 121 198L171 156H309L359 198Q397 208 393 167L379 104Q368 53 327 53Z"/>
+                <path fill="#231451" stroke="#dcbdff" stroke-width="3" d="M139 77h19v21h21v19h-21v21h-19v-21h-21V98h21z"/>
+                <g stroke="#311361" stroke-width="5"><circle cx="329" cy="83" r="12" fill="#ffda72"/><circle cx="329" cy="131" r="12" fill="#ff81be"/><circle cx="305" cy="107" r="12" fill="#63ffed"/><circle cx="353" cy="107" r="12" fill="#95baff"/></g>
+                <path stroke="#422579" stroke-width="11" d="M211 127h14m30 0h14"/><path fill="#fff" d="M240 73l6 13 15 2-11 10 3 15-13-7-13 7 3-15-11-10 15-2z"/></g></g>
+            </svg>
+          </div>
           <div class="leisure-info"><div><span class="category-pill">MINI GAMES</span><h3>摸鱼游戏厅</h3><p>轻量、有趣、无需下载，给碎片时间一点小小的快乐。</p></div><button class="round-link card-action" type="button" data-open-dialog="gameModal" aria-haspopup="dialog" aria-label="打开摸鱼游戏厅"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5m-8 0h8v8"/></svg></button></div>
         </article>
         <template id="scenerySlides">
@@ -180,15 +199,44 @@
           <img src="assets/cards/scenery-5.webp" alt="山顶上方的星空">
         </template>
         <article class="leisure-card reveal scenery-card" data-category="scenery">
-          <div class="leisure-art photo-frame"><img class="card-photo" src="assets/cards/scenery-1.webp" alt="日出时分的远山" loading="lazy" decoding="async" id="sceneryPreview"><span class="scenery-counter" id="sceneryCounter" aria-hidden="true">01 / 05</span></div>
+          <div class="scene scene-view" aria-hidden="true">
+            <svg viewBox="0 0 480 240" preserveAspectRatio="xMidYMid slice">
+              <circle class="dawn" fill="#ffe4ac" cx="270" cy="99" r="63"/>
+              <path fill="#ffdbb8" class="clouds" d="M44 76h119q-10-14-33-12-27-36-51 0-22-2-35 12m283-21h93q-13-10-26-9-24-27-39 0-18-1-28 9"/>
+              <path fill="#976598" d="M-40 147L90 81l51 38 49-63 92 95 65-78 68 49 105-35v112H-40z"/>
+              <path fill="#ffe2ce" d="M141 119l49-63 51 53-40-21-6 12-15-12zm166 3 40-49 49 35-43-15-7 12-7-9z"/>
+              <path fill="#574d8e" d="M-40 87l200 58 37-8 64 27 170-60 89 66v31H-40z"/>
+              <path fill="url(#lake)" d="M-40 163h560v110H-40z"/><defs><linearGradient id="lake" x2="0" y2="1"><stop stop-color="#ffb898"/><stop offset="1" stop-color="#414bb5"/></linearGradient></defs>
+              <path stroke="#fff6ca" stroke-width="4" d="M231 168h78m-74 9h46m-30 10h49m-60 11h26m7 10h18"/>
+              <g class="depth" fill="#202557"><path d="M-40 130l251 76-97 14 141 48H-40zm560 4-200 51 82 12-126 54h244z"/><path id="pine" d="M90 123l-25 60h13l-20 26h64l-20-26h13z"/><use href="#pine" x="300" y="-8"/><use href="#pine" x="339" y="-31"/></g>
+            </svg>
+          </div>
           <div class="leisure-info"><div><span class="category-pill">SLOW SCENERY</span><h3>云端观景窗</h3><p>从远山、湖泊与星空，到全球全景。</p></div><button class="round-link card-action" type="button" data-open-dialog="sceneryModal" aria-haspopup="dialog" aria-label="打开云端观景窗"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5m-8 0h8v8"/></svg></button></div>
         </article>
         <article class="leisure-card reveal" data-category="media">
-          <div class="leisure-art photo-frame"><img class="card-photo" src="assets/cards/music.webp" alt="" loading="lazy" decoding="async"></div>
+          <div class="scene scene-audio" aria-hidden="true">
+            <svg viewBox="0 0 480 240" preserveAspectRatio="xMidYMid meet">
+              <g stroke="#ff9fce" stroke-width="7"><path class="beat" style="animation-delay:-0s" d="M32 101v38"/><path class="beat" style="animation-delay:-0.21s" d="M58 80.5v79"/><path class="beat" style="animation-delay:-0.42s" d="M84 59.5v121"/><path class="beat" style="animation-delay:-0.63s" d="M110 86v68"/><path class="beat" style="animation-delay:-0.84s" d="M136 98.5v43"/><path class="beat" style="animation-delay:-1.05s" d="M162 90.5v59"/><path class="beat" style="animation-delay:-1.26s" d="M188 71.5v97"/><path class="beat" style="animation-delay:-1.47s" d="M214 96v48"/><path class="beat" style="animation-delay:-1.68s" d="M240 68v104"/><path class="beat" style="animation-delay:-1.89s" d="M266 83.5v73"/><path class="beat" style="animation-delay:-2.1s" d="M292 100.5v39"/><path class="beat" style="animation-delay:-2.31s" d="M318 72v96"/><path class="beat" style="animation-delay:-2.52s" d="M344 91.5v57"/><path class="beat" style="animation-delay:-2.73s" d="M370 73v94"/><path class="beat" style="animation-delay:-2.94s" d="M396 59.5v121"/><path class="beat" style="animation-delay:-3.15s" d="M422 86.5v67"/><path class="beat" style="animation-delay:-3.36s" d="M448 103.5v33"/></g>
+              <g class="depth"><g class="vinyl"><circle cx="240" cy="120" r="103" fill="#150e2e" stroke="#ffb9df" stroke-width="3"/>
+              <g fill="none" stroke="#60417e" stroke-width="3"><circle cx="240" cy="120" r="55"/><circle cx="240" cy="120" r="64"/><circle cx="240" cy="120" r="73"/><circle cx="240" cy="120" r="82"/><circle cx="240" cy="120" r="91"/></g>
+              <path fill="#eeabff" opacity=".4" d="M240 120l-91-34q11-32 43-50zm0 0 91 34q-11 32-43 50z"/>
+              <circle cx="240" cy="120" r="47" fill="url(#sunset)"/><circle cx="240" cy="120" r="10" fill="#120d31"/></g></g>
+              <g class="needle"><path d="M377 45l-24 105-42 32" stroke="#f8e4ff" stroke-width="9"/><circle cx="377" cy="45" r="18" fill="url(#iris)" stroke="#fff"/><path stroke="#ff9bb8" stroke-width="18" d="M321 174l-20 16"/></g>
+            </svg>
+          </div>
           <div class="leisure-info"><div><span class="category-pill">SOUND & VISION</span><h3>耳朵漫游指南</h3><p>用音乐和影像，切换此刻的心情。</p></div><button class="round-link card-action" id="musicCardAction" type="button" aria-expanded="false" aria-controls="musicCard" aria-label="打开音乐播放器"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5m-8 0h8v8"/></svg></button></div>
         </article>
         <article class="leisure-card reveal museum-card" data-category="museum">
-          <div class="leisure-art photo-frame photo-frame--portrait"><img class="card-photo" src="assets/cards/museum.webp" alt="达·芬奇的《蒙娜丽莎》" loading="lazy" decoding="async"></div>
+          <div class="scene scene-gallery" aria-hidden="true">
+            <svg viewBox="0 0 480 240" preserveAspectRatio="xMidYMid meet">
+              <circle cx="240" cy="125" r="108" stroke="#ffcd8955" fill="none"/><circle cx="240" cy="125" r="135" stroke="#ffcd8933" fill="none"/>
+              <g class="depth" fill="url(#marble)"><defs><linearGradient id="marble"><stop stop-color="#fff4db"/><stop offset=".5" stop-color="#ffcc87"/><stop offset="1" stop-color="#b76b5d"/></linearGradient></defs>
+              <path d="M90 83L240 19 390 83zm13 7h274v11H103zm0 105h274v10H103zm-16 15h306v12H87z"/>
+              <path fill="#623950" d="M131 75l109-45 109 45z"/><circle cx="240" cy="56" r="11"/>
+              <path id="column" d="M120 106h42v10h-7v63h7v10h-42v-10h7v-63h-7z"/><use href="#column" x="51"/><use href="#column" x="147"/><use href="#column" x="198"/>
+              <path class="gem" fill="url(#sunset)" stroke="#ffefd7" d="M240 113l18 30-18 30-18-30zM240 113v60m-18-30h36"/></g>
+            </svg>
+          </div>
           <div class="leisure-info"><div><span class="category-pill">CYBER MUSEUM</span><h3>赛博博物馆</h3><p>在网络画廊里重新看一遍那些重要的作品。</p></div><button class="round-link card-action" type="button" data-open-dialog="museumModal" aria-haspopup="dialog" aria-label="打开赛博博物馆"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5m-8 0h8v8"/></svg></button></div>
         </article>
       </div>
@@ -199,7 +247,6 @@
         <div><div class="eyebrow"><span></span>03 / HANDY TOOLS & APPS</div><h2>好用，<em>才值得分享。</em></h2></div>
         <p>亲自筛选的实用工具与网站，<br>少一点寻找，多一点创造。</p>
       </div>
-      <div class="filter-bar reveal" data-filter-group="tools"><button class="active" data-filter="all">全部</button><button data-filter="efficiency">效率工具</button><button data-filter="design">设计资源</button><button data-filter="web">实用网站</button></div>
       <div class="tools-grid">
         <a class="tool-card artcraft-card reveal" data-category="design" href="https://getartcraft.com/" target="_blank" rel="noopener noreferrer" aria-labelledby="artcraftTitle" aria-describedby="artcraftDescription">
           <img class="artcraft-preview" src="assets/artcraft-preview.webp" width="640" height="336" alt="" loading="lazy" decoding="async">
@@ -210,12 +257,60 @@
           </span>
           <span class="tool-arrow" aria-hidden="true">↗</span>
         </a>
-        <button class="tool-card photo-tool-card reveal" data-category="efficiency" data-detail="timer"><span class="photo-frame"><img class="card-photo" src="assets/cards/efficiency.webp" alt="" loading="lazy" decoding="async"></span><span class="tool-copy"><small>EFFICIENCY</small><strong>效率加速站</strong><span>25 分钟专注计时器</span></span><span class="tool-arrow">↗</span></button>
-        <button class="tool-card photo-tool-card reveal" data-category="design" data-detail="palette"><span class="photo-frame"><img class="card-photo" src="assets/cards/design.webp" alt="" loading="lazy" decoding="async"></span><span class="tool-copy"><small>DESIGN</small><strong>设计师工具箱</strong><span>提取蓝屿的星球配色</span></span><span class="tool-arrow">↗</span></button>
-        <button class="tool-card photo-tool-card reveal" data-category="web" data-detail="links"><span class="photo-frame"><img class="card-photo" src="assets/cards/web.webp" alt="" loading="lazy" decoding="async"></span><span class="tool-copy"><small>WEBSITE</small><strong>宝藏网站簿</strong><span>画廊、全景与创作平台</span></span><span class="tool-arrow">↗</span></button>
-        <button class="tool-card photo-tool-card reveal" data-category="efficiency" data-detail="text"><span class="photo-frame"><img class="card-photo" src="assets/cards/documents.webp" alt="" loading="lazy" decoding="async"></span><span class="tool-copy"><small>PRODUCTIVITY</small><strong>文件处理集</strong><span>字数统计与文本整理</span></span><span class="tool-arrow">↗</span></button>
-        <button class="tool-card photo-tool-card reveal" data-category="design" data-detail="image"><span class="photo-frame"><img class="card-photo" src="assets/cards/imaging.webp" alt="" loading="lazy" decoding="async"></span><span class="tool-copy"><small>VISUAL</small><strong>图像魔法屋</strong><span>本地压缩图片为 WebP</span></span><span class="tool-arrow">↗</span></button>
-        <button class="tool-card photo-tool-card reveal" data-category="web" data-detail="units"><span class="photo-frame"><img class="card-photo" src="assets/cards/utilities.webp" alt="" loading="lazy" decoding="async"></span><span class="tool-copy"><small>UTILITIES</small><strong>生活小帮手</strong><span>常用长度单位换算</span></span><span class="tool-arrow">↗</span></button>
+        <a class="tool-card site-card reveal" data-category="design" href="https://excalidraw.com/" target="_blank" rel="noopener noreferrer" aria-labelledby="excalidrawTitle" aria-describedby="excalidrawDescription">
+          <span class="site-preview"><img src="assets/cards/excalidraw.webp" width="792" height="504" alt="" loading="lazy" decoding="async"></span>
+          <span class="tool-copy">
+            <small>在线白板</small>
+            <strong id="excalidrawTitle">Excalidraw</strong>
+            <span id="excalidrawDescription">用手绘风格画流程图、整理思路，也可以邀请朋友一起画。</span>
+          </span>
+          <span class="tool-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="tool-card site-card reveal" data-category="transfer" href="https://pairdrop.net/" target="_blank" rel="noopener noreferrer" aria-labelledby="pairdropTitle" aria-describedby="pairdropDescription">
+          <span class="site-preview"><img src="assets/cards/pairdrop.webp" width="792" height="504" alt="" loading="lazy" decoding="async"></span>
+          <span class="tool-copy">
+            <small>跨设备传输</small>
+            <strong id="pairdropTitle">PairDrop</strong>
+            <span id="pairdropDescription">在手机和电脑上同时打开网页，互传文件或文字。</span>
+          </span>
+          <span class="tool-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="tool-card site-card reveal" data-category="transfer" href="https://wormhole.app/" target="_blank" rel="noopener noreferrer" aria-labelledby="wormholeTitle" aria-describedby="wormholeDescription">
+          <span class="site-preview"><img src="assets/cards/wormhole.webp" width="792" height="504" alt="" loading="lazy" decoding="async"></span>
+          <span class="tool-copy">
+            <small>加密分享</small>
+            <strong id="wormholeTitle">Wormhole</strong>
+            <span id="wormholeDescription">用端到端加密分享大文件，下载链接会自动过期。</span>
+          </span>
+          <span class="tool-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="tool-card site-card reveal" data-category="media" href="https://ezgif.com/" target="_blank" rel="noopener noreferrer" aria-labelledby="ezgifTitle" aria-describedby="ezgifDescription">
+          <span class="site-preview"><img src="assets/cards/ezgif.webp" width="792" height="504" alt="" loading="lazy" decoding="async"></span>
+          <span class="tool-copy">
+            <small>动图制作</small>
+            <strong id="ezgifTitle">Ezgif</strong>
+            <span id="ezgifDescription">把视频片段做成 GIF，裁剪画面、调整帧率或压缩动图。</span>
+          </span>
+          <span class="tool-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="tool-card site-card reveal" data-category="design" href="https://www.photopea.com/" target="_blank" rel="noopener noreferrer" aria-labelledby="photopeaTitle" aria-describedby="photopeaDescription">
+          <span class="site-preview"><img src="assets/cards/photopea.webp" width="792" height="504" alt="" loading="lazy" decoding="async"></span>
+          <span class="tool-copy">
+            <small>在线修图</small>
+            <strong id="photopeaTitle">Photopea</strong>
+            <span id="photopeaDescription">直接在浏览器中打开 PSD，编辑图层、蒙版和文字。</span>
+          </span>
+          <span class="tool-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="tool-card site-card reveal" data-category="media" href="https://squoosh.app/" target="_blank" rel="noopener noreferrer" aria-labelledby="squooshTitle" aria-describedby="squooshDescription">
+          <span class="site-preview"><img src="assets/cards/squoosh.webp" width="792" height="504" alt="" loading="lazy" decoding="async"></span>
+          <span class="tool-copy">
+            <small>图片压缩</small>
+            <strong id="squooshTitle">Squoosh</strong>
+            <span id="squooshDescription">拖动滑块对比压缩前后的画质，在本地转换图片格式。</span>
+          </span>
+          <span class="tool-arrow" aria-hidden="true">↗</span>
+        </a>
       </div>
       <div class="collection-note reveal"><span class="status-dot"></span>这个收藏夹会持续生长，遇到好用的再慢慢放进来。</div>
     </section>
@@ -259,12 +354,37 @@
 
   <dialog class="game-modal" id="gameModal" aria-labelledby="gameModalTitle">
     <button class="modal-close" aria-label="关闭">×</button>
-    <div class="game-modal-head"><span class="eyebrow"><span></span>CLASSIC ARCADE</span><h2 id="gameModalTitle">摸鱼游戏厅</h2></div>
-    <div class="game-stage arcade-stage" id="arcadeStage" data-game="snake">
-      <div class="arcade-toolbar"><div class="arcade-tabs" role="group" aria-label="选择游戏"><button type="button" class="active" data-arcade-game="snake" aria-pressed="true">贪吃蛇</button><button type="button" data-arcade-game="breakout" aria-pressed="false">打砖块</button></div><button class="arcade-play" id="arcadePlay" type="button">开始</button></div>
-      <canvas id="arcadeCanvas" width="640" height="360" tabindex="0" aria-label="游戏画布" aria-describedby="arcadeHint"></canvas>
-      <div class="arcade-hint" id="arcadeHint" role="status">准备就绪</div>
-      <div class="arcade-directions" role="group" aria-label="触屏方向键"><button type="button" data-direction="ArrowLeft" aria-label="向左">←</button><button type="button" data-direction="ArrowUp" aria-label="向上">↑</button><button type="button" data-direction="ArrowDown" aria-label="向下">↓</button><button type="button" data-direction="ArrowRight" aria-label="向右">→</button></div>
+    <div class="game-modal-head"><span class="eyebrow"><span></span>AI ARCADE</span><h2 id="gameModalTitle">摸鱼游戏厅</h2></div>
+    <div class="game-list" role="group" aria-label="选择游戏">
+      <button type="button" data-game="qingyun" style="--tint:#86ceff">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 19l7-12 5 8 3-5 7 9H1zm14-14h7M5 3h5"/></svg>
+        <span><strong>青云宗 · 御剑采灵</strong><small>方向键御剑，空格上升，Shift 下降。</small></span>
+        <span class="game-size">2.2 MB</span><span aria-hidden="true">▶</span>
+      </button>
+      <button type="button" data-game="flip" style="--tint:#ffbe79">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17v-5l3-7h12l3 7v5H3zm1-6h16M6 14h2m8 0h2M5 17v3m14-3v3"/></svg>
+        <span><strong>翻转赛车</strong><small>按住 D 加速，A 刹车，在空中翻转车身。</small></span>
+        <span class="game-size">71 KB</span><span aria-hidden="true">▶</span>
+      </button>
+      <button type="button" data-game="ink" style="--tint:#76ebbe">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C10 6 4 11 4 14a8 8 0 0 0 16 0C20 11 14 6 12 2ZM8 14q0 4 4 4"/></svg>
+        <span><strong>墨彩争夺战</strong><small>按住鼠标或触屏涂色，90 秒内抢占地盘。</small></span>
+        <span class="game-size">536 KB</span><span aria-hidden="true">▶</span>
+      </button>
+      <button type="button" data-game="dice" style="--tint:#c3a1ff">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16q1 0 1 1v16q0 1-1 1H4q-1 0-1-1V4q0-1 1-1M8 8h.5m7 0h.5M12 12h.5M8 16h.5m7 0h.5"/></svg>
+        <span><strong>深渊骰子</strong><small>掷骰、选择技能，挑战随机地牢。</small></span>
+        <span class="game-size">117 KB</span><span aria-hidden="true">▶</span>
+      </button>
+      <button type="button" data-game="nova" style="--tint:#ff98bd">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 21l9-5 9 5L12 2Zm0 14v-5"/></svg>
+        <span><strong>新星飞行队</strong><small>按任意键进入菜单，选择任务开始飞行。</small></span>
+        <span class="game-size">974 KB</span><span aria-hidden="true">▶</span>
+      </button>
+    </div>
+    <div class="game-player" hidden>
+      <div class="game-controls"><button type="button" id="gameBack">‹ 返回列表</button><strong></strong><button type="button" id="gameRestart">重开</button></div>
+      <div class="game-screen"></div>
     </div>
     <a class="game-external" href="https://www.yikm.net/" target="_blank" rel="noopener">打开 YIKM 完整游戏厅 ↗</a>
   </dialog>
@@ -317,9 +437,9 @@
       </div>
     </div>
   </div>
-  <script src="script.js?v=orbit-1" defer></script>
+  <script src="script.js?v=scenes-2" defer></script>
+  <script src="game-embed.js?v=10" defer></script>
   <script src="details.js?v=1" defer></script>
-  <script src="game-embed.js?v=8" defer></script>
   <script src="music-api-client.js" defer></script>
   <script src="music-config.js?v=2" defer></script>
   <script src="music-player.js?v=radio-1" defer></script>
