@@ -21,7 +21,7 @@
     status.hidden = true;
   }
 
-  function start(button, lightweight = false) {
+  async function start(button, lightweight = false) {
     cleanup();
     selected = button;
     const game = button.dataset.game;
@@ -52,19 +52,51 @@
       status.textContent = '游戏未能加载，请点击「重开」重试。';
       status.hidden = false;
     }
-    const timer = setTimeout(failed, 30000);
+    let timer;
+    function ready() {
+      if (signal.aborted || status.hidden) return;
+      clearTimeout(timer);
+      status.hidden = true;
+      frame.focus();
+    }
     signal.addEventListener('abort', () => clearTimeout(timer));
     window.addEventListener('message', event => {
-      if (event.source !== frame.contentWindow) return;
+      if (!frame.isConnected || event.source !== frame.contentWindow) return;
       if (event.data === 'arcade:failed') failed();
-      if (event.data === 'arcade:ready') {
-        clearTimeout(timer);
-        status.hidden = true;
-        frame.focus();
-      }
+      if (event.data === 'arcade:ready') ready();
     }, {signal});
-    frame.src = `assets/arcade/${game}.html?v=11`;
-    screen.append(frame);
+
+    // Verify the self-contained document before showing it. A failed iframe
+    // navigation can also emit load, and older cached games lack our bridge.
+    const path = `assets/arcade/${game}.html`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const request = new AbortController();
+      signal.addEventListener('abort', () => request.abort(), {once:true});
+      timer = setTimeout(() => request.abort(), 5000);
+      try {
+        const url = attempt ? `${path}?retry=${Date.now()}` : `${path}?v=12`;
+        const response = await fetch(url, {signal:request.signal});
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const html = await response.text();
+        if (!html.includes('<!-- Source: https://github.com/') || !/<\/html>/i.test(html)) {
+          throw new Error('Invalid game document');
+        }
+        if (signal.aborted) return;
+        clearTimeout(timer);
+        timer = setTimeout(failed, 8000);
+        status.textContent = '正在启动游戏…';
+        frame.addEventListener('load', ready, {once:true});
+        frame.srcdoc = html;
+        screen.append(frame);
+        return;
+      } catch (error) {
+        clearTimeout(timer);
+        if (signal.aborted) return;
+        console.warn('Arcade load failed:', game, error);
+        status.textContent = '连接中断，正在重试…';
+      }
+    }
+    failed();
   }
 
   function stop() {

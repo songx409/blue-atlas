@@ -12,9 +12,19 @@
     {name:'EMBER', label:'余烬星', angle:18, tilt:.38, period:25},
     {name:'TIDE', label:'潮汐星', angle:23, tilt:.27, period:33}
   ];
-  const planets = [hero.querySelector('.planet'), ...document.querySelector('#otherWorlds').content.children];
+  const planets = [...hero.querySelectorAll('.planet')];
+  // Inline previews remain visible until the full-size posters have loaded.
+  for (const planet of planets) {
+    const poster = planet.querySelector('.full');
+    const reveal = () => {
+      if (poster.naturalWidth) planet.querySelector('.preview')?.remove();
+    };
+    poster.addEventListener('load', reveal);
+    poster.addEventListener('error', () => poster.remove());
+    reveal();
+  }
   const tau = Math.PI*2;
-  let selected = 0, current = 0, visible = false, paused = reduced.matches;
+  let current = 0, visible = false, paused = reduced.matches;
   let frame, last = 0, time = 0, renderer, loading;
   let x = 0, y = 0, tx = 0, ty = 0, startX = null, drag = 0, offset = 0;
 
@@ -104,18 +114,10 @@
     }, 10000);
   }
 
-  async function switchWorld(direction) {
+  function switchWorld(direction) {
     scheduleRotation();
-    selected = (selected + direction + worlds.length) % worlds.length;
-    const next = planets[selected];
-    if (!next.isConnected) hero.querySelector('.planet-layer').prepend(next);
-    const poster = next.querySelector('.poster');
-    try { await decodeImage(poster); } catch {
-      if (next === planets[selected]) selected = current;
-      return;
-    }
-    if (next !== planets[selected] || selected === current) return;
-    current = selected;
+    current = (current + direction + worlds.length) % worlds.length;
+    const next = planets[current];
     renderer = null;
     offset = 0;
     planets.forEach(planet => planet.classList.toggle('current', planet === next));
